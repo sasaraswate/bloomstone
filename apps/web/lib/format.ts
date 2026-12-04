@@ -11,3 +11,15 @@ export function formatInr(amount: string, locale = 'en-IN'): string {
     amount as unknown as number,
   );
 }
+
+/** Calendar date for display, e.g. "4 Dec 2026", in the given IANA time zone. */
+export function formatDate(iso: string, timeZone = 'Asia/Kolkata', locale = 'en-IN'): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone,
+  }).format(d);
+}

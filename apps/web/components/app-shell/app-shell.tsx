@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
+import type { Me } from '@/lib/me';
 import { Brand } from './brand';
 import { MobileNav } from './mobile-nav';
 import { NavLinks } from './nav-links';
+import { UserMenu } from './user-menu';
+import { WorkspaceSwitcher } from './workspace-switcher';
 
 /** Responsive shell: fixed sidebar on large screens, drawer navigation on small screens. */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
       <a
@@ -27,9 +30,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/95 px-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/95 px-3 backdrop-blur lg:px-6">
           <MobileNav />
-          <Brand />
+          <div className="lg:hidden">
+            <Brand />
+          </div>
+          <div className="ml-auto flex min-w-0 items-center gap-3">
+            <WorkspaceSwitcher me={me} />
+            <UserMenu me={me} />
+          </div>
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
           {children}

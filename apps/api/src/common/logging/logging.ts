@@ -24,6 +24,15 @@ export const LOG_REDACT_PATHS = [
 
 const REQUEST_ID_RE = /^[A-Za-z0-9._-]{8,128}$/;
 
+// Path segments that are secrets (e.g. Better Auth puts the reset token in the URL path).
+const SECRET_PATH_SEGMENTS =
+  /(\/(?:reset-password|verify-email|invite|invitations\/accept)\/)[^/?#]+/gi;
+
+/** Request path safe to log: no query string, and secret tokens in the path masked. */
+export function safeLogPath(url: string): string {
+  return url.split('?')[0]!.replace(SECRET_PATH_SEGMENTS, '$1[REDACTED]');
+}
+
 /** Accept a well-formed incoming X-Request-Id (e.g. from the proxy), else generate one. */
 export function requestIdFor(req: IncomingMessage): string {
   const incoming = req.headers['x-request-id'];
@@ -40,12 +49,13 @@ export function loggerParams(env: Env): Params {
         res.setHeader('x-request-id', id);
         return id;
       },
-      // Query strings can carry tokens (e.g. iCal export URLs); log the path only.
+      // Query strings and some path segments carry tokens (iCal export URLs, password-reset
+      // links); log a sanitised path only.
       serializers: {
         req: (req: { id: string; method: string; url: string }) => ({
           id: req.id,
           method: req.method,
-          path: req.url.split('?')[0],
+          path: safeLogPath(req.url),
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
       },

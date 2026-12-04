@@ -1,5 +1,9 @@
 import { Module, type DynamicModule } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AccessGuard } from './auth/access.guard.js';
+import { AuthModule } from './auth/auth.module.js';
+import { UserThrottlerGuard } from './auth/throttler.guard.js';
 import { LoggerModule } from 'nestjs-pino';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
 import { loggerParams } from './common/logging/logging.js';
@@ -7,6 +11,10 @@ import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { TenancyModule } from './tenancy/tenancy.module.js';
+
+/** General API limit per signed-in user (or per IP when anonymous). Auth routes have stricter limits. */
+export const API_RATE_LIMIT = { ttl: 60_000, limit: 300 };
 
 /**
  * Root module of the modular monolith. Each business area (tenancy, properties,
@@ -22,9 +30,20 @@ export class AppModule {
         ConfigModule.register(env),
         LoggerModule.forRoot(loggerParams(env)),
         DatabaseModule,
+        ThrottlerModule.forRoot({
+          throttlers: [{ name: 'default', ...API_RATE_LIMIT }],
+          skipIf: () => !env.RATE_LIMIT_ENABLED,
+        }),
+        AuthModule,
+        TenancyModule,
       ],
       controllers: [HealthController],
-      providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
+      providers: [
+        { provide: APP_FILTER, useClass: AllExceptionsFilter },
+        // Order matters: authenticate first, then rate-limit per user.
+        { provide: APP_GUARD, useClass: AccessGuard },
+        { provide: APP_GUARD, useClass: UserThrottlerGuard },
+      ],
     };
   }
 }

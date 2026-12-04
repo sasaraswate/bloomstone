@@ -322,6 +322,14 @@ export async function populateTenant(db: Database, tenantId: string, userId: str
     title: 'New booking',
     dedupeKey: `n-${tag}`,
   });
+  await db.insert(s.tenantInvitations).values({
+    tenantId,
+    email: `invitee-${tag}@example.test`,
+    role: 'operations',
+    tokenHash: `hash-${tag}`,
+    invitedByUserId: userId,
+    expiresAt: new Date(Date.now() + 86_400_000),
+  });
   await db
     .insert(s.auditLogs)
     .values({ tenantId, action: 'test.populated', entityType: 'tenant', entityId: tenantId });

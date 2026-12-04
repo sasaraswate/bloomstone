@@ -18,7 +18,7 @@ paid services are needed.
 pnpm install
 cp .env.example .env                      # local-only values; never commit .env
 docker compose up -d                      # PostgreSQL 16 on localhost:5432 (skip if installed locally)
-scripts/db/setup-local.sh                 # roles + databases: bloomstone, bloomstone_test
+scripts/db/setup-local.sh                 # 3 roles (app, auth, owner) + databases: bloomstone, bloomstone_test
 set -a; . ./.env; set +a                  # load env vars into this shell
 pnpm --filter @bloomstone/api db:migrate  # apply migrations (owner role)
 pnpm --filter @bloomstone/api db:seed     # demo tenant 'bloomstone-demo' + 11 pilot units (idempotent)
@@ -27,24 +27,37 @@ pnpm --filter @bloomstone/api db:seed     # demo tenant 'bloomstone-demo' + 11 p
 Using a local PostgreSQL instead of Docker: run the setup script with your superuser
 connection, e.g. `ADMIN_URL=postgresql://postgres:<password>@localhost:5432/postgres scripts/db/setup-local.sh`.
 
+**Upgrading a database created before Prompt 4:** run `scripts/db/setup-local.sh` again
+(it is idempotent) to create the `bloomstone_auth` role, then `db:migrate`. Migration 0005
+fails with `role "bloomstone_auth" does not exist` otherwise.
+
 ## 3. Run the apps
 
 In two terminals:
 
 ```bash
 pnpm dev:api    # http://localhost:3001  (rebuilds and restarts on change; reads ../../.env)
-pnpm dev:web    # http://localhost:3000  (redirects to /dashboard)
+pnpm dev:web    # http://localhost:3000  (redirects to /login, then /dashboard)
 ```
+
+Open http://localhost:3000/signup, create an account and a workspace. To use the seeded
+demo workspace instead, its owner (`SEED_OWNER_EMAIL`, default `owner@example.com`) was
+created without a password: use **Forgot password** with that email, open the link from
+the API log, choose a password, then sign in.
+
+**Emails in development** (password reset, invitations) are not sent. With
+`EMAIL_TRANSPORT=log` they appear in the API log as `DEV EMAIL (not sent)`, including the
+link. Invitation links are also shown on the Settings → Team screen.
 
 The dashboard's **System status** card shows whether the web app can reach the API and the
 API can reach the database.
 
 | URL                                | What                                                   |
 | ---------------------------------- | ------------------------------------------------------ |
-| http://localhost:3000              | Web app (app shell, placeholder pages)                 |
+| http://localhost:3000              | Web app (sign-in, onboarding, settings, app shell)     |
 | http://localhost:3001/health       | API liveness (no dependencies)                         |
 | http://localhost:3001/health/ready | API readiness incl. database (`503` if the DB is down) |
-| http://localhost:3001/api/v1/...   | Business API routes (none yet)                         |
+| http://localhost:3001/api/v1/...   | API (browsers use the web app's `/api/v1` proxy)       |
 
 ## 4. Checks (same as CI)
 
@@ -70,6 +83,9 @@ Schema, policies and enforced rules are described in [DATABASE.md](DATABASE.md).
 - Every tenant-owned table needs `tenant_id`, RLS enabled and policies **in the same migration**;
   a test fails otherwise.
 - Tenant data is only accessed through `withTenant()` (ADR 0002).
+- New tenant routes: add `@RequirePermission('<permission>')` (see
+  `apps/api/src/auth/permissions.ts`) and use `@TenantAccess()` for the verified workspace.
+  Routes without it still require a session; only `@Public()` routes do not.
 - Reset local data (destructive, local only): `docker compose down -v`, then repeat step 2.
 
 ## 6. API conventions
@@ -85,10 +101,13 @@ Schema, policies and enforced rules are described in [DATABASE.md](DATABASE.md).
 
 ## 7. Troubleshooting
 
-| Symptom                                | Fix                                                                   |
-| -------------------------------------- | --------------------------------------------------------------------- |
-| `ECONNREFUSED 127.0.0.1:5432`          | PostgreSQL isn't running: `docker compose up -d`                      |
-| `Invalid environment configuration: …` | Fix the named variable in `.env` (see `.env.example`)                 |
-| Dashboard shows API "Unreachable"      | Start `pnpm dev:api`, or set `API_INTERNAL_URL` for the web app       |
-| `[db tests] SKIPPED`                   | Export `TEST_DATABASE_URL` and `TEST_DATABASE_MIGRATION_URL` (step 2) |
-| `next build` fails about `NODE_ENV`    | `unset NODE_ENV`                                                      |
+| Symptom                                 | Fix                                                                                    |
+| --------------------------------------- | -------------------------------------------------------------------------------------- |
+| `ECONNREFUSED 127.0.0.1:5432`           | PostgreSQL isn't running: `docker compose up -d`                                       |
+| `Invalid environment configuration: …`  | Fix the named variable in `.env` (see `.env.example`)                                  |
+| Dashboard shows API "Unreachable"       | Start `pnpm dev:api`, or set `API_INTERNAL_URL` for the web app                        |
+| `[db tests] SKIPPED`                    | Export `TEST_DATABASE_URL`, `TEST_DATABASE_MIGRATION_URL` and `TEST_DATABASE_AUTH_URL` |
+| `role "bloomstone_auth" does not exist` | Re-run `scripts/db/setup-local.sh`, then migrate again                                 |
+| Sign-in says "Too many attempts"        | Rate limit (5/min per IP); wait a minute, or restart the API locally                   |
+| Auth routes answer 503                  | Set `AUTH_DATABASE_URL` and `AUTH_SECRET` in `.env`                                    |
+| `next build` fails about `NODE_ENV`     | `unset NODE_ENV`                                                                       |

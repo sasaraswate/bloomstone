@@ -1,4 +1,6 @@
 import { Controller, Get, Inject, Res } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
+import { Public } from '../auth/decorators.js';
 import type { Response } from 'express';
 import { DATABASE } from '../db/database.module.js';
 import type { DatabaseHandle } from '../db/client.js';
@@ -19,6 +21,8 @@ export interface ReadinessResponse {
 
 const DB_CHECK_TIMEOUT_MS = 2000;
 
+@Public()
+@SkipThrottle()
 @Controller('health')
 export class HealthController {
   constructor(@Inject(DATABASE) private readonly db: DatabaseHandle | null) {}

@@ -4,8 +4,8 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 3 complete (database schema and tenant isolation).** No business
-> features or authentication yet. See
+> **Status: playbook Prompt 4 complete (authentication, roles and onboarding).** Sign-up,
+> workspaces, team and roles work; no property/booking features yet. See
 > [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
@@ -26,7 +26,8 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | 1      | Product requirements and architecture | Done, pending founder review                                                          |
 | 2      | Repository and app skeleton           | Done                                                                                  |
 | 3      | Database schema and tenant isolation  | Done: 44 tables, RLS on all tenant tables, double-booking constraint, pilot demo seed |
-| 4–16   | Auth → commercial beta                | Not started                                                                           |
+| 4      | Authentication, roles and onboarding  | Done: Better Auth, 5 roles, invitations, workspace switcher, rate limits              |
+| 5–16   | Properties → commercial beta          | Not started                                                                           |
 
 ## Architecture
 
