@@ -11,6 +11,7 @@ import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { PropertiesModule } from './properties/properties.module.js';
 import { TenancyModule } from './tenancy/tenancy.module.js';
 
 /** General API limit per signed-in user (or per IP when anonymous). Auth routes have stricter limits. */
@@ -36,6 +37,7 @@ export class AppModule {
         }),
         AuthModule,
         TenancyModule,
+        PropertiesModule,
       ],
       controllers: [HealthController],
       providers: [
