@@ -8,6 +8,8 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "dev:api": "pnpm --filter @bloomstone/api dev",
+    "dev:web": "pnpm --filter @bloomstone/web dev",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

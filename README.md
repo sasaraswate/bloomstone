@@ -4,19 +4,41 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: Milestone 0 (foundation).** No business features yet. See
+> **Status: playbook Prompt 4 complete (authentication, roles and onboarding).** Sign-up,
+> workspaces, team and roles work; no property/booking features yet. See
 > [Known limitations](docs/KNOWN_LIMITATIONS.md).
+
+## Documentation
+
+| Document                                               | Purpose                                                                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| [docs/PRD.md](docs/PRD.md)                             | Product requirements: personas, scope, requirement IDs, risks, acceptance criteria |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)           | System diagram, technology choices, monthly costs (INR), data flows                |
+| [docs/DATABASE.md](docs/DATABASE.md)                   | Data model, ER diagram, tenant isolation, enforced rules, retention                |
+| [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
+| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |
+
+## Build progress (Claude Build Prompt Playbook)
+
+| Prompt | Milestone                             | Status                                                                                |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------------- |
+| 0      | Project rules                         | Done                                                                                  |
+| 1      | Product requirements and architecture | Done, pending founder review                                                          |
+| 2      | Repository and app skeleton           | Done                                                                                  |
+| 3      | Database schema and tenant isolation  | Done: 44 tables, RLS on all tenant tables, double-booking constraint, pilot demo seed |
+| 4      | Authentication, roles and onboarding  | Done: Better Auth, 5 roles, invitations, workspace switcher, rate limits              |
+| 5–16   | Properties → commercial beta          | Not started                                                                           |
 
 ## Architecture
 
 Modular monolith ([ADR 0001](docs/adr/0001-modular-monolith.md)):
 
-| Path        | What                                          | Stack                      |
-| ----------- | --------------------------------------------- | -------------------------- |
-| `apps/api`  | HTTP API; one NestJS module per business area | NestJS 12, TypeScript, Zod |
-| `apps/web`  | Staff/owner web app                           | Next.js 16, React 19       |
-| `packages/` | Shared code (added when two apps need it)     | TypeScript                 |
-| `docs/adr`  | Architecture decision records                 |                            |
+| Path        | What                                          | Stack                                     |
+| ----------- | --------------------------------------------- | ----------------------------------------- |
+| `apps/api`  | HTTP API; one NestJS module per business area | NestJS 12, TypeScript, Zod, Drizzle, pino |
+| `apps/web`  | Staff/owner web app                           | Next.js 16, React 19                      |
+| `packages/` | Shared code (added when two apps need it)     | TypeScript                                |
+| `docs/adr`  | Architecture decision records                 |                                           |
 
 Key decisions: PostgreSQL with row-level security for tenant isolation
 ([ADR 0002](docs/adr/0002-tenancy-and-rls.md)), Drizzle ORM
@@ -26,13 +48,30 @@ iCal as availability-only fallback ([ADR 0005](docs/adr/0005-channel-integration
 
 ## Setup
 
-Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable`).
-PostgreSQL 16 will be required from Milestone 1.
+Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable`), PostgreSQL 16
+(local install or `docker compose up -d`), and the `psql` client.
 
 ```bash
 pnpm install
-cp .env.example .env        # placeholders only; never commit .env
+cp .env.example .env                      # local-only values; never commit .env
+docker compose up -d                      # or use your own PostgreSQL 16
+scripts/db/setup-local.sh                 # creates roles + bloomstone and bloomstone_test DBs
+set -a; . ./.env; set +a                  # load env vars into this shell
+pnpm --filter @bloomstone/api db:migrate  # apply migrations (owner role)
+pnpm --filter @bloomstone/api db:seed     # Bloomstone Stays tenant + owner user (idempotent)
+pnpm --filter @bloomstone/api test:db     # tenant-isolation and audit tests against PostgreSQL
 ```
+
+### Database workflow
+
+- Schema lives in `apps/api/src/db/schema/`. After changing it, run
+  `pnpm --filter @bloomstone/api db:generate` and commit the generated SQL in `apps/api/drizzle/`.
+- Security-sensitive SQL (RLS policies, triggers) is written by hand as a custom migration
+  (`pnpm --filter @bloomstone/api exec drizzle-kit generate --custom --name <name>`).
+- Every new tenant-owned table needs `tenant_id`, RLS enabled and policies in the same
+  migration; a test fails CI otherwise.
+- All tenant data access goes through `withTenant()`; see [ADR 0002](docs/adr/0002-tenancy-and-rls.md).
+- Migrations never run automatically on app start. Destructive changes must be called out in the PR.
 
 ## Commands
 
