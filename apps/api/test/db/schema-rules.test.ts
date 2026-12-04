@@ -1,3 +1,4 @@
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { appUrl, dbConfigured, ownerUrl } from './env.js';
 import { createWorld, type World } from './fixtures.js';
@@ -240,6 +241,39 @@ describe.skipIf(!dbConfigured)('schema rules (PostgreSQL constraints and trigger
       await book(u, '2028-03-10', '2028-03-13');
       expect(await sqlState(book(u, '2028-03-13', '2028-03-15'))).toBeNull();
       expect(await sqlState(book(u, '2028-03-08', '2028-03-10'))).toBeNull();
+    });
+
+    it('two open transactions cannot both commit overlapping stays (the second waits, then fails)', async () => {
+      const u = await freshUnit();
+      const insert = `insert into bookings (tenant_id, reference, property_id, unit_id, status, check_in, check_out, currency)
+         values ($1, $2, $3, $4, 'confirmed', $5, $6, 'INR')`;
+      // Two separate connections (the shared test pool has one on purpose).
+      const c1 = new pg.Client({ connectionString: appUrl });
+      const c2 = new pg.Client({ connectionString: appUrl });
+      await c1.connect();
+      await c2.connect();
+      try {
+        for (const c of [c1, c2]) {
+          await c.query('begin');
+          await c.query(`select set_config('app.tenant_id', $1, true)`, [w.tenantA.id]);
+        }
+        // T1 holds the nights but has not committed yet.
+        await c1.query(insert, [w.tenantA.id, ref(), a.property.id, u, '2028-09-10', '2028-09-13']);
+        let settled = false;
+        const second = c2
+          .query(insert, [w.tenantA.id, ref(), a.property.id, u, '2028-09-12', '2028-09-14'])
+          .finally(() => (settled = true));
+        await new Promise((r) => setTimeout(r, 300));
+        expect(settled).toBe(false); // T2 is blocked on T1's uncommitted claim
+        await c1.query('commit');
+        expect(await sqlState(second)).toBe(SQLSTATE.exclusionViolation);
+        await c2.query('rollback');
+      } finally {
+        await c1.end();
+        await c2.end();
+      }
+      const n = await A(`select count(*)::int as n from bookings where unit_id = $1`, [u]);
+      expect(n.rows[0].n).toBe(1);
     });
 
     it('pending/inquiry bookings do not hold inventory; confirming an overlap fails', async () => {
