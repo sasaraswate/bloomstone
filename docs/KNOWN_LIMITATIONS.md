@@ -1,13 +1,21 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: playbook Prompt 5 (2026-12-04).
+Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
 
-## Current state (playbook Prompt 5)
+## Current state (playbook Prompt 6)
 
 - Working today: sign-up, sign-in, sign-out, password reset, workspace onboarding,
   workspace switcher, business settings, team (roles, invitations, removal), and property
-  and unit management ([PROPERTIES.md](PROPERTIES.md)). Bookings, calendar, channels,
-  pricing and reports are still labelled placeholders.
+  and unit management ([PROPERTIES.md](PROPERTIES.md)), reservations with payments and
+  history ([BOOKINGS.md](BOOKINGS.md)). Calendar, channels, pricing and reports are still
+  labelled placeholders.
+- **Bookings:** no OTA is connected, so OTA bookings are typed in by hand (with the OTA's
+  booking ID, which prevents duplicates). No calendar view yet (Prompt 7). Minimum stay,
+  closed-to-arrival and owner/maintenance blocks are not checked when booking yet (Prompt 7).
+  One tax line per booking can be entered in the form (the API accepts up to 5). The booking
+  form lists at most 100 active units. Payment dates entered as a day are stored at noon
+  India time. No guest messaging, invoices or receipts yet. Cancellation fees are entered as
+  an extra fee by hand; there are no cancellation policies.
 - **Photos are placeholders**: captions, order and the unit they show are stored, but no
   image files can be uploaded until object storage is chosen (a cost decision).
 - Amenities can be added but not renamed or removed yet; rate plans are created

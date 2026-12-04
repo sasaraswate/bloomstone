@@ -15,6 +15,7 @@ import {
   units,
   users,
 } from './schema/index.js';
+import { insertDemoBookings } from '../bookings/demo-bookings.js';
 import { createUnitDefaults, ensureAmenityCatalogue } from './inventory-defaults.js';
 import { CHANNEL_SEED, PLAN_SEED, PROPERTY_SEED } from './seed-data.js';
 
@@ -30,6 +31,8 @@ export interface SeedResult {
   owner: typeof users.$inferSelect;
   propertyCount: number;
   unitCount: number;
+  bookingCount: number;
+  demoBookingsCreated: number;
 }
 
 /** Global catalogues (plans, channel registry). Idempotent: inserts missing rows only. */
@@ -158,6 +161,9 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
         );
       }
 
+      // Demo reservations on the sample units (skipped when already present).
+      const demo = await insertDemoBookings(tx, tenantId, null);
+
       if (newMembership.length > 0) {
         await tx.insert(auditLogs).values({
           tenantId,
@@ -173,6 +179,7 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
         .select({
           propertyCount: sql<number>`(select count(*)::int from properties where tenant_id = ${tenantId})`,
           unitCount: sql<number>`(select count(*)::int from units where tenant_id = ${tenantId})`,
+          bookingCount: sql<number>`(select count(*)::int from bookings where tenant_id = ${tenantId})`,
         })
         .from(tenants)
         .where(eq(tenants.id, tenantId));
@@ -182,6 +189,8 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
         owner: owner!,
         propertyCount: counts!.propertyCount,
         unitCount: counts!.unitCount,
+        bookingCount: counts!.bookingCount,
+        demoBookingsCreated: demo.created.length,
       };
     });
   } finally {
@@ -203,7 +212,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   })
     .then((r) =>
       console.warn(
-        `Seeded DEMO tenant ${r.tenant.slug} (${r.tenant.id}): ${r.propertyCount} properties, ${r.unitCount} units.`,
+        `Seeded DEMO tenant ${r.tenant.slug} (${r.tenant.id}): ${r.propertyCount} properties, ${r.unitCount} units, ${r.bookingCount} bookings.`,
       ),
     )
     .catch((err: unknown) => {
