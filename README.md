@@ -4,8 +4,27 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: Milestone 1 (database and tenant isolation).** No business features yet. See
+> **Status: playbook Prompt 1 complete (PRD and architecture).** No business features yet. See
 > [Known limitations](docs/KNOWN_LIMITATIONS.md).
+
+## Documentation
+
+| Document                                               | Purpose                                                                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| [docs/PRD.md](docs/PRD.md)                             | Product requirements: personas, scope, requirement IDs, risks, acceptance criteria |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)           | System diagram, technology choices, monthly costs (INR), data flows                |
+| [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
+| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |
+
+## Build progress (Claude Build Prompt Playbook)
+
+| Prompt | Milestone                             | Status                                                                                                                                       |
+| ------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0      | Project rules                         | Done                                                                                                                                         |
+| 1      | Product requirements and architecture | Done, pending founder review                                                                                                                 |
+| 2      | Repository and app skeleton           | Partial: skeleton, env validation, health, CI. Missing: Tailwind/shadcn, app shell, logging/error format, LOCAL_DEVELOPMENT.md, DECISIONS.md |
+| 3      | Database schema and tenant isolation  | Partial: tenancy tables, RLS, audit, isolation tests. Missing: remaining module tables, DATABASE.md, pilot seed                              |
+| 4–16   | Auth → commercial beta                | Not started                                                                                                                                  |
 
 ## Architecture
 
