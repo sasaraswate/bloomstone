@@ -41,7 +41,7 @@ export async function createWorld(appUrl: string, ownerUrl: string): Promise<Wor
       { tenantId: tenantA!.id, userId: userA!.id, role: 'owner' },
       { tenantId: tenantB!.id, userId: userB!.id, role: 'owner' },
       { tenantId: tenantA!.id, userId: userShared!.id, role: 'manager' },
-      { tenantId: tenantB!.id, userId: userShared!.id, role: 'viewer' },
+      { tenantId: tenantB!.id, userId: userShared!.id, role: 'read_only' },
     ])
     .returning();
 

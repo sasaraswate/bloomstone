@@ -15,6 +15,20 @@
       "when": 1796373904210,
       "tag": "0001_tenant_rls_and_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796376620799,
+      "tag": "0002_module_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796376648801,
+      "tag": "0003_rls_inventory_append_only",
+      "breakpoints": true
     }
   ]
 }

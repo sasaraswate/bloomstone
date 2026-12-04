@@ -1,22 +1,16 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   char,
   index,
   pgEnum,
   pgTable,
   text,
-  timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
-const timestamps = {
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-};
+import { timestamps } from './common.js';
 
 export const tenantStatus = pgEnum('tenant_status', ['trial', 'active', 'suspended', 'closed']);
 
@@ -36,6 +30,8 @@ export const tenants = pgTable(
     defaultTimeZone: text('default_time_zone').notNull().default('Asia/Kolkata'),
     defaultCurrency: char('default_currency', { length: 3 }).notNull().default('INR'),
     countryCode: char('country_code', { length: 2 }).notNull().default('IN'),
+    // Demo/sample workspaces are clearly flagged so they are never mistaken for real data.
+    isDemo: boolean('is_demo').notNull().default(false),
     ...timestamps,
   },
   (t) => [uniqueIndex('tenants_slug_key').on(t.slug)],
@@ -56,14 +52,13 @@ export const users = pgTable(
   (t) => [uniqueIndex('users_email_lower_key').on(sql`lower(${t.email})`)],
 );
 
+/** Roles from playbook Prompt 4. Permissions per role are defined in the auth milestone. */
 export const membershipRole = pgEnum('membership_role', [
   'owner',
   'admin',
   'manager',
-  'staff',
-  'housekeeper',
-  'accountant',
-  'viewer',
+  'operations',
+  'read_only',
 ]);
 
 export const tenantMemberships = pgTable(
