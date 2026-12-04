@@ -35,8 +35,8 @@ describe.skipIf(!dbConfigured)('tenant isolation across all tenant-owned tables'
         .rows[0].count,
     );
 
-  it('discovers all 40 tenant-owned tables', () => {
-    expect(tables.length).toBe(40);
+  it('discovers all 41 tenant-owned tables', () => {
+    expect(tables.length).toBe(41);
   });
 
   it('every tenant table has RLS enabled and at least one policy using app_current_tenant_id()', async () => {

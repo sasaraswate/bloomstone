@@ -81,21 +81,22 @@ erDiagram
   tenants ||--o{ webhook_events : receives
 ```
 
-### Tables by module (44)
+### Tables by module (48)
 
-| Module          | Tables                                                                                                                      |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Tenancy         | `tenants`, `users`, `tenant_memberships` (roles: owner, admin, manager, operations, read_only), `audit_logs`                |
-| Billing         | `plans` (global), `subscriptions`, `invoices`                                                                               |
-| Properties      | `properties`, `units`, `amenities`, `property_amenities`, `unit_amenities`, `photos`, `rate_plans`                          |
-| Channels        | `channels` (global), `channel_accounts`, `channel_listings`, `channel_mappings`, `sync_jobs`, `sync_logs`, `webhook_events` |
-| Calendar (iCal) | `calendar_feeds`, `calendar_sync_runs`                                                                                      |
-| Bookings        | `guests`, `bookings`, `booking_financials`, `booking_tax_lines`, `booking_channel_refs`, `payments`, `booking_events`       |
-| Inventory       | `inventory_blocks`, `inventory_claims`, `daily_availability`                                                                |
-| Pricing         | `pricing_profiles`, `pricing_rules`, `daily_prices`, `pricing_logs`                                                         |
-| Market          | `competitor_properties`, `competitor_rates`, `market_data` (manual/CSV/licensed data only, never scraped)                   |
-| Operations      | `expenses`, `housekeeping_tasks`, `maintenance_tasks`                                                                       |
-| Notifications   | `notifications`                                                                                                             |
+| Module          | Tables                                                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tenancy         | `tenants`, `users`, `tenant_memberships` (roles: owner, admin, manager, operations, read_only), `tenant_invitations`, `audit_logs`              |
+| Authentication  | `auth_sessions`, `auth_accounts` (password hashes), `auth_verifications` (reset tokens): auth role only, [ADR 0006](adr/0006-authentication.md) |
+| Billing         | `plans` (global), `subscriptions`, `invoices`                                                                                                   |
+| Properties      | `properties`, `units`, `amenities`, `property_amenities`, `unit_amenities`, `photos`, `rate_plans`                                              |
+| Channels        | `channels` (global), `channel_accounts`, `channel_listings`, `channel_mappings`, `sync_jobs`, `sync_logs`, `webhook_events`                     |
+| Calendar (iCal) | `calendar_feeds`, `calendar_sync_runs`                                                                                                          |
+| Bookings        | `guests`, `bookings`, `booking_financials`, `booking_tax_lines`, `booking_channel_refs`, `payments`, `booking_events`                           |
+| Inventory       | `inventory_blocks`, `inventory_claims`, `daily_availability`                                                                                    |
+| Pricing         | `pricing_profiles`, `pricing_rules`, `daily_prices`, `pricing_logs`                                                                             |
+| Market          | `competitor_properties`, `competitor_rates`, `market_data` (manual/CSV/licensed data only, never scraped)                                       |
+| Operations      | `expenses`, `housekeeping_tasks`, `maintenance_tasks`                                                                                           |
+| Notifications   | `notifications`                                                                                                                                 |
 
 Tables are created now so the data model is reviewed once; the API modules that use them
 arrive in later prompts.
@@ -110,7 +111,7 @@ arrive in later prompts.
 3. Policies compare `tenant_id = app_current_tenant_id()`. With no tenant set the function
    returns `NULL`, so **nothing** is visible or writable (fail closed).
 4. Policy kinds:
-   - **Standard** (35 tables): `FOR ALL USING (...) WITH CHECK (...)`, which blocks reading,
+   - **Standard** (36 tables, including `tenant_invitations`): `FOR ALL USING (...) WITH CHECK (...)`, which blocks reading,
      writing, and moving a row into another tenant.
    - **Read-only for the app** (`subscriptions`, `invoices`, `inventory_claims`): SELECT policy
      only. Billing rows are written by the platform (owner role / payment webhooks);
@@ -118,7 +119,13 @@ arrive in later prompts.
    - **Global catalogues** (`plans`, `channels`): readable by everyone, writable by no app request.
    - `tenants`, `users`, `audit_logs`: see [ADR 0002](adr/0002-tenancy-and-rls.md).
    - `webhook_events` rows with `tenant_id` NULL (not yet matched to a tenant) are invisible to the app.
-5. Migrations, seeding and cross-tenant platform jobs use `bloomstone_owner`
+   - **Authentication tables** (`auth_*`) and writes to `users`: only the `bloomstone_auth`
+     role used by Better Auth; the app role has no privileges on `auth_*` at all.
+5. The tenant id comes from the API's access guard after it verified the signed-in user's
+   membership in that tenant (ADR 0006), never directly from the browser.
+6. Cross-tenant operations the app role needs (list my workspaces, create a workspace,
+   preview/accept an invitation) are narrow `SECURITY DEFINER` functions in migration 0005.
+7. Migrations, seeding and cross-tenant platform jobs use `bloomstone_owner`
    (`DATABASE_MIGRATION_URL`), whose credentials are never given to the request-serving process.
 
 ## 4. Rules the database enforces
@@ -192,6 +199,7 @@ Run against real PostgreSQL as the app role (`TEST_DATABASE_URL`); CI sets `REQU
 | `test/db/schema-rules.test.ts`                      | Composite FKs, check constraints, decimal money, external-id uniqueness, double-booking prevention, append-only history, idempotency keys, global catalogues                                     |
 | `test/db/seed.test.ts`                              | Seed creates 2 properties / 11 units as demo data; running twice changes nothing; user edits survive                                                                                             |
 | `test/db/tenant-isolation.test.ts`, `audit.test.ts` | Tenancy tables, fail-closed context, audit log rules                                                                                                                                             |
+| `test/auth/*.test.ts`                               | Sign-up/login/reset, sessions, rate limits, role × permission matrix, owner rules, invitations, forged workspace header/cookie, app role cannot read `auth_*`, auth role cannot read tenant data |
 
 Mutation checks done manually: disabling RLS on one table fails 4 isolation tests; dropping
 the exclusion constraint fails 5 double-booking tests.

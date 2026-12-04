@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { Public } from '../src/auth/decorators.js';
 import { ApiError } from '../src/common/errors/api-error.js';
 import { toErrorBody } from '../src/common/errors/all-exceptions.filter.js';
 import { ZodValidationPipe } from '../src/common/validation/zod-validation.pipe.js';
@@ -10,6 +11,7 @@ import { createTestApp } from './helpers/app.js';
 
 const createThing = z.object({ name: z.string().min(1), nights: z.number().int().positive() });
 
+@Public()
 @Controller('test-errors')
 class ErrorFixtureController {
   @Get('boom')

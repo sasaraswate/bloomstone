@@ -1,20 +1,35 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: playbook Prompt 3 (2026-12-04).
+Kept current with every milestone. Last updated: playbook Prompt 4 (2026-12-04).
 
-## Current state (playbook Prompt 3)
+## Current state (playbook Prompt 4)
 
-- The full data model exists (44 tables, see [DATABASE.md](DATABASE.md)) with row-level
-  security on every tenant table, but **no API routes or screens use it yet**. No
-  authentication yet, so nothing resolves a tenant from a real session. The API connects to
-  the database (readiness check only). The web app has the full navigation shell; every section except the
-  dashboard status card is a labelled placeholder.
-- No authentication: anyone who can reach the web app sees the shell. Do not deploy publicly
-  before Prompt 4.
+- Working today: sign-up, sign-in, sign-out, password reset, workspace onboarding,
+  workspace switcher, business settings, team (roles, invitations, removal). Properties,
+  bookings, calendar, channels, pricing and reports are still labelled placeholders, so the
+  48-table data model ([DATABASE.md](DATABASE.md)) is mostly unused by the API.
+- **No email provider is integrated.** Development writes auth emails (with their links) to
+  the API log. In production (`EMAIL_TRANSPORT=none`) **password-reset emails are not sent**,
+  so a user who forgets their password cannot recover it without support; invitations still
+  work through the copyable link. Email verification is not enforced for the same reason.
+  An email provider (with its cost) is proposed in the notifications milestone.
+- Not built: social login, two-factor authentication, changing your email, deleting your
+  account, transferring the last owner role in one step (promote someone, then leave),
+  platform super-admin. Signing up with an email that already exists says so (small
+  account-enumeration risk, accepted for the MVP).
+- Rate-limit counters are kept in memory: they reset when the API restarts and are per
+  instance. Correct client IPs need a reverse proxy that sets `X-Forwarded-For` (Caddy in
+  production); without one, everyone shares one sign-in limit (5/min). Do not expose the API
+  port directly to the internet.
+- After sign-in the user lands on the dashboard rather than the page they first asked for
+  (except invitation links, which round-trip correctly).
+- Removing a member takes effect on their next request; their open browser tab still shows
+  data already loaded until it refreshes.
 - Security headers (CSP, HSTS) are planned at the reverse proxy (Caddy) in Prompt 14; the API
-  only removes `X-Powered-By` today. No rate limiting yet (Prompt 4).
-- No end-to-end test suite yet; the app shell was checked with ad-hoc Playwright scripts
-  (desktop 1280 px, mobile 360 px). A committed Playwright suite arrives in Prompt 14.
+  only removes `X-Powered-By` today.
+- No committed end-to-end test suite yet; sign-up → onboarding → invite → roles → reset was
+  checked with an ad-hoc Playwright script (desktop 1280 px, mobile 390 px). A committed
+  Playwright suite arrives in Prompt 14.
 - The pilot's 11 units exist only as **demo seed data** (`Bloomstone Stays (Demo)`,
   `is_demo = true`) with placeholder rates. Real names, addresses and rates are entered by
   the owner once property screens exist (Prompt 5).
@@ -30,8 +45,6 @@ Kept current with every milestone. Last updated: playbook Prompt 3 (2026-12-04).
 - Migration `0002` renames membership roles (staff/housekeeper → operations,
   accountant/viewer → read_only). Harmless now (only seed data existed); noted for anyone
   with an older local database.
-- Creating users and tenants is only possible through the owner role (seed script);
-  sign-up/invite flows arrive with authentication.
 - Audit rows can never be deleted, and tenants with audit rows cannot be deleted
   (`ON DELETE RESTRICT`). A data-retention / erasure process (India DPDP Act 2023) must be
   designed before production use with real guest data; no real guest data is stored yet.
@@ -50,6 +63,8 @@ Kept current with every milestone. Last updated: playbook Prompt 3 (2026-12-04).
 
 All direct dependencies are MIT or Apache-2.0. Transitive dependencies pulled in by Next.js
 include `@img/sharp-libvips-*` (LGPL-3.0, dynamically linked, unmodified), `lightningcss`
-(MPL-2.0, unmodified) and `caniuse-lite` (CC-BY-4.0 data). These permit commercial SaaS use
+(MPL-2.0, unmodified), `caniuse-lite` (CC-BY-4.0 data) and `graceful-fs` (BlueOak-1.0.0,
+permissive). Prompt 4 added Better Auth and its dependencies (`better-call`, `jose`,
+`kysely`, `@noble/*`, `nanostores`, …) and `@nestjs/throttler`: all MIT. These permit commercial SaaS use
 as long as we do not modify and redistribute them. Re-check with `pnpm licenses list`
 whenever dependencies change.

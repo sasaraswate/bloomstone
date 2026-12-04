@@ -46,13 +46,16 @@ export const users = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     email: text('email').notNull(),
+    // Better Auth's `name` field is mapped to this column (apps/api/src/auth/auth.ts).
     displayName: text('display_name').notNull(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    image: text('image'),
     ...timestamps,
   },
   (t) => [uniqueIndex('users_email_lower_key').on(sql`lower(${t.email})`)],
 );
 
-/** Roles from playbook Prompt 4. Permissions per role are defined in the auth milestone. */
+/** Roles from playbook Prompt 4. Permissions per role: apps/api/src/auth/permissions.ts. */
 export const membershipRole = pgEnum('membership_role', [
   'owner',
   'admin',

@@ -7,8 +7,9 @@ cd "$(dirname "$0")"
 ADMIN_URL="${ADMIN_URL:-postgresql://postgres:postgres-local-only@localhost:5432/postgres}"
 OWNER_PASSWORD="${OWNER_PASSWORD:-owner-local-only}"
 APP_PASSWORD="${APP_PASSWORD:-app-local-only}"
+AUTH_PASSWORD="${AUTH_PASSWORD:-auth-local-only}"
 for db in ${DB_NAMES:-bloomstone bloomstone_test}; do
-  psql "$ADMIN_URL" -q -v owner_password="$OWNER_PASSWORD" -v app_password="$APP_PASSWORD" \
+  psql "$ADMIN_URL" -q -v owner_password="$OWNER_PASSWORD" -v app_password="$APP_PASSWORD" -v auth_password="$AUTH_PASSWORD" \
     -v db_name="$db" -f bootstrap.sql
   echo "Database '$db' ready."
 done

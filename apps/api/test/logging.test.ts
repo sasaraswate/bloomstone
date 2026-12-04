@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream';
 import pino from 'pino';
 import { describe, expect, it } from 'vitest';
-import { LOG_REDACT_PATHS, requestIdFor } from '../src/common/logging/logging.js';
+import { LOG_REDACT_PATHS, requestIdFor, safeLogPath } from '../src/common/logging/logging.js';
 
 function capture() {
   const lines: string[] = [];
@@ -51,5 +51,18 @@ describe('requestIdFor', () => {
     expect(requestIdFor(req({ 'x-request-id': 'x'.repeat(500) }))).toMatch(uuid);
     expect(requestIdFor(req({ 'x-request-id': 'a\nb' }))).toMatch(uuid);
     expect(requestIdFor(req({}))).toMatch(uuid);
+  });
+});
+
+describe('safeLogPath', () => {
+  it('drops query strings and masks secret tokens carried in the path', () => {
+    expect(safeLogPath('/api/v1/auth/reset-password/abcDEF123_-xyz?callbackURL=x')).toBe(
+      '/api/v1/auth/reset-password/[REDACTED]',
+    );
+    expect(safeLogPath('/api/v1/invitations/preview?token=secret')).toBe(
+      '/api/v1/invitations/preview',
+    );
+    expect(safeLogPath('/api/v1/members/1b2c')).toBe('/api/v1/members/1b2c');
+    expect(safeLogPath('/api/v1/auth/reset-password')).toBe('/api/v1/auth/reset-password');
   });
 });
