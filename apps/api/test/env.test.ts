@@ -33,6 +33,34 @@ describe('loadEnv', () => {
   });
 });
 
+describe('loadEnv production and logging rules', () => {
+  it('requires DATABASE_URL in production', () => {
+    expect(() => loadEnv({ NODE_ENV: 'production' })).toThrow(
+      /DATABASE_URL: is required in production/,
+    );
+    expect(
+      loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgresql://a:b@db:5432/x' }).NODE_ENV,
+    ).toBe('production');
+  });
+
+  it('parses WEB_ORIGINS as a list of URLs', () => {
+    expect(
+      loadEnv({ WEB_ORIGINS: 'https://app.example.com, http://localhost:3000' }).WEB_ORIGINS,
+    ).toEqual(['https://app.example.com', 'http://localhost:3000']);
+    expect(() => loadEnv({ WEB_ORIGINS: 'not a url' })).toThrow(/WEB_ORIGINS/);
+    expect(() => loadEnv({ WEB_ORIGINS: 'app:3000' })).toThrow(/WEB_ORIGINS/);
+    expect(() => loadEnv({ WEB_ORIGINS: 'https://app.example.com/path' })).toThrow(/WEB_ORIGINS/);
+  });
+
+  it('defaults to JSON logs at info level', () => {
+    const env = loadEnv({});
+    expect(env.LOG_LEVEL).toBe('info');
+    expect(env.LOG_PRETTY).toBe(false);
+    expect(loadEnv({ LOG_PRETTY: 'true' }).LOG_PRETTY).toBe(true);
+    expect(() => loadEnv({ LOG_LEVEL: 'loud' })).toThrow(/LOG_LEVEL/);
+  });
+});
+
 describe('isValidTimeZone', () => {
   it.each(['Asia/Kolkata', 'UTC', 'Europe/London', 'America/New_York'])('accepts %s', (tz) => {
     expect(isValidTimeZone(tz)).toBe(true);

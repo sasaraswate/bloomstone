@@ -1,13 +1,17 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { configureApp } from './bootstrap.js';
 import { loadEnv } from './config/env.js';
 
 async function bootstrap(): Promise<void> {
   const env = loadEnv();
-  const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
+  const app = await NestFactory.create(AppModule.register(env), { bufferLogs: true });
+  configureApp(app, env);
   await app.listen(env.PORT);
 }
 
-void bootstrap();
+bootstrap().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});

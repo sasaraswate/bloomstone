@@ -1,13 +1,20 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: Milestone 1 (2026-12-04).
+Kept current with every milestone. Last updated: playbook Prompt 2 (2026-12-04).
 
-## Current state (Milestone 1)
+## Current state (playbook Prompt 2)
 
-- Database layer only: tenants, users, memberships and an append-only audit log, with
+- Data layer so far: tenants, users, memberships and an append-only audit log, with
   PostgreSQL row-level security. No authentication yet, so nothing resolves a tenant from
-  a real session and the API does not yet connect to the database (it still serves only
-  `GET /health`). The web app shows a placeholder page.
+  a real session. The API connects to the database (readiness check only) and exposes no
+  business routes yet. The web app has the full navigation shell; every section except the
+  dashboard status card is a labelled placeholder.
+- No authentication: anyone who can reach the web app sees the shell. Do not deploy publicly
+  before Prompt 4.
+- Security headers (CSP, HSTS) are planned at the reverse proxy (Caddy) in Prompt 14; the API
+  only removes `X-Powered-By` today. No rate limiting yet (Prompt 4).
+- No end-to-end test suite yet; the app shell was checked with ad-hoc Playwright scripts
+  (desktop 1280 px, mobile 360 px). A committed Playwright suite arrives in Prompt 14.
 - No properties/units yet; the pilot's 11 units are seeded in the properties milestone.
 - Creating users and tenants is only possible through the owner role (seed script);
   sign-up/invite flows arrive with authentication.

@@ -4,7 +4,7 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 1 complete (PRD and architecture).** No business features yet. See
+> **Status: playbook Prompt 2 complete (app skeleton).** No business features yet. See
 > [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
@@ -30,12 +30,12 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 
 Modular monolith ([ADR 0001](docs/adr/0001-modular-monolith.md)):
 
-| Path        | What                                          | Stack                      |
-| ----------- | --------------------------------------------- | -------------------------- |
-| `apps/api`  | HTTP API; one NestJS module per business area | NestJS 12, TypeScript, Zod |
-| `apps/web`  | Staff/owner web app                           | Next.js 16, React 19       |
-| `packages/` | Shared code (added when two apps need it)     | TypeScript                 |
-| `docs/adr`  | Architecture decision records                 |                            |
+| Path        | What                                          | Stack                                     |
+| ----------- | --------------------------------------------- | ----------------------------------------- |
+| `apps/api`  | HTTP API; one NestJS module per business area | NestJS 12, TypeScript, Zod, Drizzle, pino |
+| `apps/web`  | Staff/owner web app                           | Next.js 16, React 19                      |
+| `packages/` | Shared code (added when two apps need it)     | TypeScript                                |
+| `docs/adr`  | Architecture decision records                 |                                           |
 
 Key decisions: PostgreSQL with row-level security for tenant isolation
 ([ADR 0002](docs/adr/0002-tenancy-and-rls.md)), Drizzle ORM
