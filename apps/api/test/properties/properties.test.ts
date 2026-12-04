@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { can, ROLES, type Role } from '../../src/auth/permissions.js';
 import { PROPERTY_SEED } from '../../src/db/seed-data.js';
+import { seedPlatform } from '../../src/db/seed.js';
 import { CSV_COLUMNS } from '../../src/properties/inventory-csv.js';
 import { authConfigured } from '../db/env.js';
 import { Client, createHarness, memberWithRole, type Harness } from '../auth/harness.js';
@@ -43,6 +44,8 @@ describe.skipIf(!authConfigured)('properties and units', () => {
 
   beforeAll(async () => {
     h = await createHarness();
+    // Bookings reference the channel catalogue; make sure it exists on a fresh database.
+    await h.owner.db.transaction((tx) => seedPlatform(tx));
     owner = await new Client(h).signUp();
     tenantId = await owner.createWorkspace('Inventory Stays');
   });
