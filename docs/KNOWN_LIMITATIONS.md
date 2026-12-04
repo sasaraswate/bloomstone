@@ -1,12 +1,21 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: Milestone 0 (2026-12-04).
+Kept current with every milestone. Last updated: Milestone 1 (2026-12-04).
 
-## Current state (Milestone 0)
+## Current state (Milestone 1)
 
-- Foundation only: no database, authentication, tenancy, or business features yet.
-- The API exposes only `GET /health`. The web app shows a placeholder page.
-- `DATABASE_URL` is validated but not used.
+- Database layer only: tenants, users, memberships and an append-only audit log, with
+  PostgreSQL row-level security. No authentication yet, so nothing resolves a tenant from
+  a real session and the API does not yet connect to the database (it still serves only
+  `GET /health`). The web app shows a placeholder page.
+- No properties/units yet; the pilot's 11 units are seeded in the properties milestone.
+- Creating users and tenants is only possible through the owner role (seed script);
+  sign-up/invite flows arrive with authentication.
+- Audit rows can never be deleted, and tenants with audit rows cannot be deleted
+  (`ON DELETE RESTRICT`). A data-retention / erasure process (India DPDP Act 2023) must be
+  designed before production use with real guest data; guest data is not stored yet.
+- DB integration tests are skipped (with a warning) when `TEST_DATABASE_*` variables are
+  absent; CI sets `REQUIRE_DB_TESTS=1` so they can never be silently skipped there.
 - No deployment target or hosting has been chosen or paid for.
 
 ## By design (will remain true)
