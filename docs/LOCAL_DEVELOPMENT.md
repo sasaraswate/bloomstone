@@ -47,7 +47,9 @@ the API log, choose a password, then sign in.
 
 **Emails in development** (password reset, invitations) are not sent. With
 `EMAIL_TRANSPORT=log` they appear in the API log as `DEV EMAIL (not sent)`, including the
-link. Invitation links are also shown on the Settings → Team screen.
+link. Invitation links are also shown on the Settings → Team screen. To send real email,
+set `EMAIL_TRANSPORT=smtp` and the `SMTP_*` variables, or switch on a workspace sender in
+Settings → Email ([EMAIL.md](EMAIL.md)).
 
 The dashboard's **System status** card shows whether the web app can reach the API and the
 API can reach the database.

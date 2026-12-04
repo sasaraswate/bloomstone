@@ -37,7 +37,7 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
     ...env,
   });
   const owner = createDatabase(ownerUrl!, { max: 2 });
-  const outbox = (app.get(MAILER) as LogMailer).outbox;
+  const outbox = (app.get(MAILER) as LogMailer).outbox ?? [];
   return {
     app,
     owner,
@@ -78,6 +78,9 @@ export class Client {
   }
   patch(path: string, body?: object) {
     return this.decorate(this.agent.patch(path)).send(body ?? {});
+  }
+  put(path: string, body?: object) {
+    return this.decorate(this.agent.put(path)).send(body ?? {});
   }
   delete(path: string) {
     return this.decorate(this.agent.delete(path));

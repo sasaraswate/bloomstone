@@ -39,11 +39,29 @@ const baseEnvSchema = z.object({
     .refine((v) => /^https?:\/\/[^/]+$/.test(v), {
       message: 'must be http(s)://host[:port] with no path',
     }),
-  // How outgoing auth emails (password reset, invitations) are delivered.
+  // How system emails (password reset; workspace emails when a workspace has no SMTP of
+  // its own) are delivered.
+  //   smtp = sent through the SMTP server below (Gmail, Google Workspace, any provider)
   //   log  = written to the API log (development/test only; the log contains the link)
-  //   none = not sent (production until an email provider is configured; invitations
-  //          still work through the copy-link button)
-  EMAIL_TRANSPORT: z.enum(['log', 'none']).optional(),
+  //   none = not sent (invitations still work through the copy-link button)
+  EMAIL_TRANSPORT: z.enum(['smtp', 'log', 'none']).optional(),
+  // System SMTP server, used when EMAIL_TRANSPORT=smtp. For Gmail: smtp.gmail.com, port
+  // 465, SMTP_SECURITY=tls, SMTP_USER = the Gmail address, SMTP_PASSWORD = a Google App
+  // Password (not the normal password). See docs/EMAIL.md.
+  SMTP_HOST: z.string().trim().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  // tls = encrypted from the start (port 465); starttls = upgrade required (port 587);
+  // none = unencrypted (local test servers only; refused in production).
+  SMTP_SECURITY: z.enum(['tls', 'starttls', 'none']).default('starttls'),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  // Sender, e.g. "Bloomstone <no-reply@example.com>". Gmail only sends as the account
+  // itself or an alias verified in Gmail settings.
+  EMAIL_FROM: z.string().trim().min(3).optional(),
+  // Key that encrypts secrets stored in the database (workspace SMTP passwords). At least
+  // 32 random characters (`openssl rand -base64 48`). Required in production. Changing it
+  // makes stored SMTP passwords unreadable; workspaces must re-enter them.
+  SECRETS_ENCRYPTION_KEY: z.string().min(32, 'must be at least 32 characters').optional(),
   // Number of reverse proxies in front of the API (Next.js proxy, Caddy, load balancer).
   // Used to find the client IP for rate limiting. Never set higher than the real number:
   // clients could then spoof their IP with X-Forwarded-For.
@@ -87,7 +105,40 @@ const PLACEHOLDER_SECRET = /^(dev-only|change-?me|test-only)/i;
 
 export const envSchema = baseEnvSchema
   .superRefine((env, ctx) => {
+    if (env.EMAIL_TRANSPORT !== 'smtp') return;
+    for (const key of ['SMTP_HOST', 'EMAIL_FROM'] as const) {
+      if (!env[key]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'is required when EMAIL_TRANSPORT=smtp',
+        });
+      }
+    }
+    if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_PASSWORD'],
+        message: 'SMTP_USER and SMTP_PASSWORD must be set together',
+      });
+    }
+  })
+  .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
+    if (!env.SECRETS_ENCRYPTION_KEY || PLACEHOLDER_SECRET.test(env.SECRETS_ENCRYPTION_KEY)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SECRETS_ENCRYPTION_KEY'],
+        message: 'is required in production and must not be a placeholder',
+      });
+    }
+    if (env.EMAIL_TRANSPORT === 'smtp' && env.SMTP_SECURITY === 'none') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_SECURITY'],
+        message: 'unencrypted SMTP is not allowed in production',
+      });
+    }
     for (const key of ['DATABASE_URL', 'AUTH_DATABASE_URL', 'AUTH_SECRET'] as const) {
       if (!env[key])
         ctx.addIssue({ code: 'custom', path: [key], message: 'is required in production' });

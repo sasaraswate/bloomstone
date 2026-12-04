@@ -81,7 +81,7 @@ erDiagram
   tenants ||--o{ webhook_events : receives
 ```
 
-### Tables by module (48)
+### Tables by module (49)
 
 | Module          | Tables                                                                                                                                          |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -96,7 +96,7 @@ erDiagram
 | Pricing         | `pricing_profiles`, `pricing_rules`, `daily_prices`, `pricing_logs`                                                                             |
 | Market          | `competitor_properties`, `competitor_rates`, `market_data` (manual/CSV/licensed data only, never scraped)                                       |
 | Operations      | `expenses`, `housekeeping_tasks`, `maintenance_tasks`                                                                                           |
-| Notifications   | `notifications`                                                                                                                                 |
+| Notifications   | `notifications`, `tenant_email_settings` (workspace SMTP, password encrypted)                                                                   |
 
 Tables are created now so the data model is reviewed once; the API modules that use them
 arrive in later prompts.
@@ -111,7 +111,7 @@ arrive in later prompts.
 3. Policies compare `tenant_id = app_current_tenant_id()`. With no tenant set the function
    returns `NULL`, so **nothing** is visible or writable (fail closed).
 4. Policy kinds:
-   - **Standard** (36 tables, including `tenant_invitations`): `FOR ALL USING (...) WITH CHECK (...)`, which blocks reading,
+   - **Standard** (37 tables, including `tenant_invitations`): `FOR ALL USING (...) WITH CHECK (...)`, which blocks reading,
      writing, and moving a row into another tenant.
    - **Read-only for the app** (`subscriptions`, `invoices`, `inventory_claims`): SELECT policy
      only. Billing rows are written by the platform (owner role / payment webhooks);

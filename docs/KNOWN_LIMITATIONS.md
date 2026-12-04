@@ -18,11 +18,11 @@ Kept current with every milestone. Last updated: playbook Prompt 5 (2026-12-04).
   columns as text.
 - Searching is a simple contains-match (no fuzzy search) and the unit list on a property page
   is not paginated (a property can have at most a few hundred units in practice).
-- **No email provider is integrated.** Development writes auth emails (with their links) to
-  the API log. In production (`EMAIL_TRANSPORT=none`) **password-reset emails are not sent**,
-  so a user who forgets their password cannot recover it without support; invitations still
-  work through the copyable link. Email verification is not enforced for the same reason.
-  An email provider (with its cost) is proposed in the notifications milestone.
+- **Email is SMTP only** ([EMAIL.md](EMAIL.md)). Delivery through a real Gmail / Outlook /
+  Zoho account has **not been tested** (no real credentials were available); it is tested
+  against a local SMTP server. Until the server's system email is set (`EMAIL_TRANSPORT=smtp`)
+  password-reset emails are not sent in production. Email verification is not enforced yet.
+  Gmail limits sending to about 500 emails a day. The test-email rate limit is in memory.
 - Not built: social login, two-factor authentication, changing your email, deleting your
   account, transferring the last owner role in one step (promote someone, then leave),
   platform super-admin. Signing up with an email that already exists says so (small

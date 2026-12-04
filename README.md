@@ -16,6 +16,7 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)           | System diagram, technology choices, monthly costs (INR), data flows                |
 | [docs/DATABASE.md](docs/DATABASE.md)                   | Data model, ER diagram, tenant isolation, enforced rules, retention                |
 | [docs/PROPERTIES.md](docs/PROPERTIES.md)               | Property/unit rules, API, CSV import format, test results                          |
+| [docs/EMAIL.md](docs/EMAIL.md)                         | Sending email over SMTP (Gmail and others), setup, security, test status           |
 | [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
 | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |
 
