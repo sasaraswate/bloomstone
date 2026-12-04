@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { NavIcon } from '@/components/app-shell/nav-icon';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { webEnv } from '@/lib/env.server';
+import { hasPermission } from '@/lib/me';
+import { apiServer, getMe } from '@/lib/me.server';
+import { UNIT_TYPE_LABELS, type InventorySummary } from '@/lib/properties';
 import { NAV_ITEMS } from '@/lib/nav';
 import { getSystemStatus, type ServiceState } from '@/lib/system-status';
 
@@ -33,8 +37,49 @@ function StatusRow({ label, state }: { label: string; state: ServiceState }) {
   );
 }
 
+/** Sections that are working (the rest are placeholders until their milestone). */
+const BUILT = new Set(['/properties', '/settings']);
+
+function Stat({
+  label,
+  value,
+  note,
+  href,
+}: {
+  label: string;
+  value: number;
+  note: string;
+  href?: string;
+}) {
+  const body = (
+    <>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-3xl font-semibold tabular-nums">{value.toLocaleString('en-IN')}</p>
+      <p className="truncate text-xs text-muted-foreground" title={note}>
+        {note}
+      </p>
+    </>
+  );
+  const cls = 'flex flex-col gap-1 rounded-lg border bg-card p-5 shadow-xs';
+  return href ? (
+    <Link href={href} className={`${cls} hover:bg-accent`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
 export default async function DashboardPage() {
-  const status = await getSystemStatus(webEnv().API_INTERNAL_URL);
+  // Rendered in parallel with the layout's redirect: check before tenant-scoped calls.
+  const me = await getMe();
+  if (!me?.currentWorkspace) redirect('/login');
+  const [status, inventory] = await Promise.all([
+    getSystemStatus(webEnv().API_INTERNAL_URL),
+    hasPermission(me, 'properties.read')
+      ? apiServer<InventorySummary>('/properties/summary')
+      : Promise.resolve(null),
+  ]);
   const modules = NAV_ITEMS.filter((i) => i.href !== '/dashboard');
 
   return (
@@ -42,10 +87,62 @@ export default async function DashboardPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
         <p className="text-sm text-muted-foreground">
-          Foundation build. Business modules are not built yet; property and booking figures appear
-          here from playbook Prompt 5 onwards.
+          Inventory at a glance. Booking, arrival and task figures arrive with their modules.
         </p>
       </div>
+
+      {inventory ? (
+        <section aria-label="Inventory" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat
+            label="Properties"
+            value={inventory.properties.active}
+            note={
+              inventory.properties.archived ? `${inventory.properties.archived} archived` : 'Active'
+            }
+            href="/properties"
+          />
+          <Stat
+            label="Units"
+            value={inventory.units.active}
+            note={
+              inventory.units.byType.length
+                ? inventory.units.byType
+                    .map((t) => `${t.count} × ${UNIT_TYPE_LABELS[t.unitType]}`)
+                    .join(', ')
+                : 'Active, bookable'
+            }
+            href="/properties"
+          />
+          <Stat label="Bedrooms" value={inventory.units.bedrooms} note="Across active units" />
+          <Stat
+            label="Guest capacity"
+            value={inventory.units.maxGuests}
+            note={
+              inventory.units.inactive
+                ? `${inventory.units.inactive} unit(s) inactive`
+                : 'Max guests per night'
+            }
+          />
+        </section>
+      ) : null}
+      {inventory && inventory.properties.active === 0 && hasPermission(me, 'properties.write') ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Add your first property</CardTitle>
+            <CardDescription>
+              Use the guided setup, import a CSV, or load the sample pilot inventory.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href="/properties/new"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Start guided setup →
+            </Link>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="md:col-span-1">
@@ -78,7 +175,11 @@ export default async function DashboardPage() {
                   >
                     <NavIcon name={m.icon} className="size-4 text-primary" />
                     <span className="flex-1 font-medium">{m.label}</span>
-                    <Badge variant="outline">Prompt {m.prompt}</Badge>
+                    {BUILT.has(m.href) ? (
+                      <Badge variant="success">Available</Badge>
+                    ) : (
+                      <Badge variant="outline">Prompt {m.prompt}</Badge>
+                    )}
                   </Link>
                 </li>
               ))}

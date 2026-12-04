@@ -82,6 +82,10 @@ export class Client {
   delete(path: string) {
     return this.decorate(this.agent.delete(path));
   }
+  /** POST a raw CSV body (inventory import). */
+  postCsv(path: string, csv: string) {
+    return this.decorate(this.agent.post(path)).set('Content-Type', 'text/csv').send(csv);
+  }
 
   async signUp(password = PASSWORD) {
     const res = await this.post(`${AUTH}/sign-up/email`, {

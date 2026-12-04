@@ -19,6 +19,7 @@ import {
   type AccessRequest,
   type RequestAccess,
 } from '../auth/access.js';
+import { actorOf, type TenantRequestAccess } from '../auth/actor.js';
 import { Access, Public, RequirePermission, TenantAccess } from '../auth/decorators.js';
 import { permissionsFor } from '../auth/permissions.js';
 import { ApiError } from '../common/errors/api-error.js';
@@ -38,15 +39,10 @@ import {
   type CreateWorkspaceInput,
   type UpdateWorkspaceInput,
 } from './schemas.js';
-import { TenancyService, type Actor } from './tenancy.service.js';
+import { TenancyService } from './tenancy.service.js';
 
-type Tenant = Required<RequestAccess>;
-const actor = (a: Tenant, req: AccessRequest): Actor => ({
-  tenantId: a.tenant.id,
-  actorUserId: a.user.id,
-  role: a.tenant.role,
-  requestId: typeof req.id === 'string' ? req.id : null,
-});
+type Tenant = TenantRequestAccess;
+const actor = actorOf;
 const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 @Controller()

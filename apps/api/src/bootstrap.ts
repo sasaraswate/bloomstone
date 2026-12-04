@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
 import type { Env } from './config/env.js';
 
@@ -9,6 +10,8 @@ export function configureApp(app: INestApplication, env: Env): INestApplication 
   app.setGlobalPrefix('api/v1', { exclude: ['health', 'health/ready'] });
   app.enableCors({ origin: env.WEB_ORIGINS, credentials: true });
   app.enableShutdownHooks();
+  // Inventory CSV import sends the file as the request body (2 MB cap, enforced again in the route).
+  (app as NestExpressApplication).useBodyParser('text', { type: 'text/csv', limit: '2mb' });
   const http = app.getHttpAdapter().getInstance() as {
     disable?: (s: string) => void;
     set?: (k: string, v: unknown) => void;

@@ -4,9 +4,9 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 4 complete (authentication, roles and onboarding).** Sign-up,
-> workspaces, team and roles work; no property/booking features yet. See
-> [Known limitations](docs/KNOWN_LIMITATIONS.md).
+> **Status: playbook Prompt 5 complete (properties and units).** Sign-up, workspaces, team
+> and roles, plus property/unit management with guided setup and CSV import/export. No
+> booking features yet. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
 
@@ -15,6 +15,7 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | [docs/PRD.md](docs/PRD.md)                             | Product requirements: personas, scope, requirement IDs, risks, acceptance criteria |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)           | System diagram, technology choices, monthly costs (INR), data flows                |
 | [docs/DATABASE.md](docs/DATABASE.md)                   | Data model, ER diagram, tenant isolation, enforced rules, retention                |
+| [docs/PROPERTIES.md](docs/PROPERTIES.md)               | Property/unit rules, API, CSV import format, test results                          |
 | [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
 | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |
 
@@ -27,7 +28,8 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | 2      | Repository and app skeleton           | Done                                                                                  |
 | 3      | Database schema and tenant isolation  | Done: 44 tables, RLS on all tenant tables, double-booking constraint, pilot demo seed |
 | 4      | Authentication, roles and onboarding  | Done: Better Auth, 5 roles, invitations, workspace switcher, rate limits              |
-| 5–16   | Properties → commercial beta          | Not started                                                                           |
+| 5      | Property and unit management          | Done: CRUD/archive, guided setup, CSV import/export, photos (placeholders), counts    |
+| 6–16   | Reservations → commercial beta        | Not started                                                                           |
 
 ## Architecture
 
