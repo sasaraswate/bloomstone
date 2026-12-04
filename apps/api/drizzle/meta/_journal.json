@@ -43,6 +43,13 @@
       "when": 1796378558237,
       "tag": "0005_auth_rls_and_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796395300170,
+      "tag": "0006_tenant_email_settings",
+      "breakpoints": true
     }
   ]
 }

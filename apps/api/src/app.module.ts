@@ -11,6 +11,7 @@ import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { EmailModule } from './email/email.module.js';
 import { PropertiesModule } from './properties/properties.module.js';
 import { TenancyModule } from './tenancy/tenancy.module.js';
 
@@ -36,6 +37,7 @@ export class AppModule {
           skipIf: () => !env.RATE_LIMIT_ENABLED,
         }),
         AuthModule,
+        EmailModule,
         TenancyModule,
         PropertiesModule,
       ],

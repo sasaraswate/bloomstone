@@ -115,7 +115,7 @@ US$1 ≈ ₹88. Nothing below is purchased without founder approval.
 | Off-site backups (object storage, few GB) | ₹0–200                   | ₹0–200                               | Several providers have free tiers at this size.                                               |
 | Domain (.com / .in)                       | ~₹70–130 (₹800–1,500/yr) | same                                 | Founder-owned (playbook checklist).                                                           |
 | TLS certificates                          | ₹0                       | ₹0                                   | Let's Encrypt via Caddy.                                                                      |
-| Transactional email                       | ₹0                       | ₹0                                   | Free tiers cover pilot volume (hundreds to a few thousand emails/month).                      |
+| Transactional email                       | ₹0                       | ₹0                                   | SMTP with your own Gmail/Workspace/Outlook account ([EMAIL.md](EMAIL.md)); Gmail ≈ 500/day.   |
 | Error monitoring                          | ₹0                       | ₹0                                   | Free tier or self-hosted.                                                                     |
 | CI (GitHub Actions)                       | ₹0                       | ₹0                                   | Within free minutes.                                                                          |
 | Razorpay                                  | ₹0                       | ₹0                                   | No fixed fee; per-transaction fee (~2%, verify) only once live billing is enabled — post-MVP. |

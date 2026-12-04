@@ -39,6 +39,7 @@ const PROD = {
   AUTH_DATABASE_URL: 'postgresql://c:d@db:5432/x',
   AUTH_SECRET: 'q3W8z1Lr5Tn0Yp6Kc2Vb9Hx4Mf7Gd8Js1Aa2Bb3Cc4',
   APP_PUBLIC_URL: 'https://app.example.com',
+  SECRETS_ENCRYPTION_KEY: 'Zr8Lk2Pq5Wn9Xc4Vb7Hy1Jt6Mf3Gd0Sa8Ee2Rr5Tt9Uu',
 };
 
 describe('loadEnv production and logging rules', () => {
@@ -57,6 +58,34 @@ describe('loadEnv production and logging rules', () => {
     );
     expect(() => loadEnv({ ...PROD, AUTH_SECRET: 'short' })).toThrow(/AUTH_SECRET/);
     expect(() => loadEnv({ ...PROD, APP_PUBLIC_URL: 'http://app.example.com' })).toThrow(/https/);
+  });
+
+  it('requires a real secrets encryption key in production', () => {
+    expect(() => loadEnv({ ...PROD, SECRETS_ENCRYPTION_KEY: undefined })).toThrow(
+      /SECRETS_ENCRYPTION_KEY/,
+    );
+    expect(() =>
+      loadEnv({ ...PROD, SECRETS_ENCRYPTION_KEY: 'change-me-' + 'x'.repeat(40) }),
+    ).toThrow(/SECRETS_ENCRYPTION_KEY/);
+  });
+
+  it('validates system SMTP settings', () => {
+    expect(() => loadEnv({ EMAIL_TRANSPORT: 'smtp' })).toThrow(
+      /SMTP_HOST.*EMAIL_FROM|EMAIL_FROM.*SMTP_HOST/s,
+    );
+    const smtp = {
+      EMAIL_TRANSPORT: 'smtp',
+      SMTP_HOST: 'smtp.gmail.com',
+      SMTP_PORT: '465',
+      SMTP_SECURITY: 'tls',
+      SMTP_USER: 'owner@gmail.com',
+      SMTP_PASSWORD: 'abcd efgh ijkl mnop',
+      EMAIL_FROM: 'Bloomstone <owner@gmail.com>',
+    };
+    expect(loadEnv(smtp)).toMatchObject({ SMTP_PORT: 465, SMTP_SECURITY: 'tls' });
+    expect(() => loadEnv({ ...smtp, SMTP_PASSWORD: undefined })).toThrow(/together/);
+    expect(loadEnv({ ...PROD, ...smtp }).EMAIL_TRANSPORT).toBe('smtp');
+    expect(() => loadEnv({ ...PROD, ...smtp, SMTP_SECURITY: 'none' })).toThrow(/unencrypted/);
   });
 
   it('never logs emails in production; logs them by default in development', () => {

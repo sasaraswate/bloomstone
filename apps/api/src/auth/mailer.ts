@@ -1,4 +1,5 @@
 import type { PinoLogger } from 'nestjs-pino';
+import { sendSmtp, type SmtpConfig } from '../email/smtp.js';
 
 export interface OutgoingEmail {
   to: string;
@@ -42,5 +43,21 @@ export class NoopMailer implements Mailer {
 
   async send(message: OutgoingEmail): Promise<void> {
     this.logger?.warn({ subject: message.subject }, 'email not sent: no email provider configured');
+  }
+}
+
+/** System SMTP server from the environment (EMAIL_TRANSPORT=smtp). */
+export class SmtpMailer implements Mailer {
+  readonly delivers = true;
+
+  constructor(
+    private readonly config: SmtpConfig,
+    private readonly logger?: PinoLogger,
+  ) {}
+
+  async send(message: OutgoingEmail): Promise<void> {
+    await sendSmtp(this.config, message);
+    // Subject only: recipients are personal data and bodies may contain secret links.
+    this.logger?.info({ subject: message.subject }, 'email sent');
   }
 }

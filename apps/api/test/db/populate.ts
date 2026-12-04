@@ -330,6 +330,13 @@ export async function populateTenant(db: Database, tenantId: string, userId: str
     invitedByUserId: userId,
     expiresAt: new Date(Date.now() + 86_400_000),
   });
+  await db.insert(s.tenantEmailSettings).values({
+    tenantId,
+    host: 'smtp.example.test',
+    port: 587,
+    security: 'starttls',
+    fromEmail: `mail-${tag}@example.test`,
+  });
   await db
     .insert(s.auditLogs)
     .values({ tenantId, action: 'test.populated', entityType: 'tenant', entityId: tenantId });

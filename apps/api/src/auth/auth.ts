@@ -14,7 +14,12 @@ export const SESSION_DAYS = 7;
  * Better Auth (ADR 0006): email + password, database sessions in our own PostgreSQL,
  * scrypt password hashing done by the library. Uses the dedicated auth database role.
  */
-export function createAuth(env: Env, db: Database, mailer: Mailer) {
+export function createAuth(
+  env: Env,
+  db: Database,
+  mailer: Mailer,
+  onMailError?: (e: unknown) => void,
+) {
   return betterAuth({
     appName: 'Bloomstone',
     baseURL: env.APP_PUBLIC_URL,
@@ -36,16 +41,21 @@ export function createAuth(env: Env, db: Database, mailer: Mailer) {
       minPasswordLength: 10,
       maxPasswordLength: 128,
       autoSignIn: true,
-      // No email provider yet (see KNOWN_LIMITATIONS); verification is enforced once one exists.
+      // Not enforced: production may run without an email server (see docs/EMAIL.md).
       requireEmailVerification: false,
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 60 * 60,
       sendResetPassword: async ({ user, url }) => {
-        await mailer.send({
-          to: user.email,
-          subject: 'Reset your Bloomstone password',
-          text: `Someone asked to reset the password for this account.\n\nReset it here (valid for 1 hour): ${url}\n\nIf this was not you, ignore this email.`,
-        });
+        try {
+          await mailer.send({
+            to: user.email,
+            subject: 'Reset your Bloomstone password',
+            text: `Someone asked to reset the password for this account.\n\nReset it here (valid for 1 hour): ${url}\n\nIf this was not you, ignore this email.`,
+          });
+        } catch (e) {
+          // Answer the same either way (no account enumeration); the failure is logged.
+          onMailError?.(e);
+        }
       },
     },
     session: {
