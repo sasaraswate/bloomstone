@@ -36,9 +36,7 @@ export default async function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>
-            <h2>Profile</h2>
-          </CardTitle>
+          <CardTitle>Profile</CardTitle>
           <CardDescription>
             Your own account. Applies to every workspace you belong to.
           </CardDescription>
@@ -50,9 +48,7 @@ export default async function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>
-            <h2>Business</h2>
-          </CardTitle>
+          <CardTitle>Business</CardTitle>
           <CardDescription>
             {canEdit
               ? 'Defaults for this workspace. New properties start with these values.'
@@ -76,9 +72,7 @@ export default async function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>
-            <h2>Team</h2>
-          </CardTitle>
+          <CardTitle>Team</CardTitle>
           <CardDescription>Who can access {workspace.name}, and what they can do.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -88,9 +82,7 @@ export default async function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>
-            <h2>Leave workspace</h2>
-          </CardTitle>
+          <CardTitle>Leave workspace</CardTitle>
           <CardDescription>
             The last owner cannot leave; make someone else an owner first.
           </CardDescription>

@@ -15,8 +15,8 @@ export function AuthCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <h1 className="text-xl font-semibold">{title}</h1>
+        <CardTitle as="h1" className="text-xl">
+          {title}
         </CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>

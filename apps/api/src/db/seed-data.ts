@@ -146,7 +146,11 @@ const oneBhk = (code: string, name: string, base: string, min: string, max: stri
   maxRate: max,
 });
 
-/** Bloomstone pilot inventory: 8 Dapoli 1BHK, 2 Goa 1BHK, 1 Goa 2BHK (PRD CON-06). */
+/**
+ * Bloomstone pilot inventory: 8 Dapoli 1BHK, 2 Goa 1BHK, 1 Goa 2BHK (PRD CON-06).
+ * Sample DATA only: used by the demo seed, the "load sample" setup option and the CSV
+ * template. No application logic depends on these codes or names.
+ */
 export const PROPERTY_SEED = [
   {
     code: 'DEMO-DAPOLI',
@@ -159,6 +163,7 @@ export const PROPERTY_SEED = [
     description:
       'DEMO DATA. Sample property for the Bloomstone pilot; edit to match the real property.',
     amenities: ['wifi', 'air_conditioning', 'kitchen', 'hot_water', 'power_backup', 'parking'],
+    unitAmenities: ['wifi', 'air_conditioning', 'kitchen'],
     units: Array.from({ length: 8 }, (_, i) =>
       oneBhk(`D-${101 + i}`, `Dapoli Villa ${i + 1} (1BHK)`, '3500.00', '2500.00', '7000.00'),
     ),
@@ -174,6 +179,7 @@ export const PROPERTY_SEED = [
     description:
       'DEMO DATA. Sample property for the Bloomstone pilot; edit to match the real property.',
     amenities: ['wifi', 'air_conditioning', 'kitchen', 'hot_water', 'power_backup', 'pool'],
+    unitAmenities: ['wifi', 'air_conditioning', 'kitchen'],
     units: [
       oneBhk('G-101', 'Goa Apartment 101 (1BHK)', '4000.00', '3000.00', '9000.00'),
       oneBhk('G-102', 'Goa Apartment 102 (1BHK)', '4000.00', '3000.00', '9000.00'),

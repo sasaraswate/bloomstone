@@ -3,14 +3,11 @@ import path from 'node:path';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { createDatabase, type Transaction } from './client.js';
 import {
-  amenities,
   auditLogs,
   channels,
   plans,
-  pricingProfiles,
   properties,
   propertyAmenities,
-  ratePlans,
   subscriptions,
   tenantMemberships,
   tenants,
@@ -18,7 +15,8 @@ import {
   units,
   users,
 } from './schema/index.js';
-import { AMENITY_SEED, CHANNEL_SEED, PLAN_SEED, PROPERTY_SEED } from './seed-data.js';
+import { createUnitDefaults, ensureAmenityCatalogue } from './inventory-defaults.js';
+import { CHANNEL_SEED, PLAN_SEED, PROPERTY_SEED } from './seed-data.js';
 
 export interface SeedOptions {
   tenantName: string;
@@ -90,15 +88,16 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
         })
         .onConflictDoNothing();
 
-      await tx
-        .insert(amenities)
-        .values(AMENITY_SEED.map((a) => ({ ...a, tenantId })))
-        .onConflictDoNothing();
-      const amenityRows = await tx.select().from(amenities).where(eq(amenities.tenantId, tenantId));
+      const amenityRows = await ensureAmenityCatalogue(tx, tenantId);
       const amenityId = (key: string) => amenityRows.find((a) => a.key === key)!.id;
 
       for (const p of PROPERTY_SEED) {
-        const { units: unitSeeds, amenities: amenityKeys, ...propertyValues } = p;
+        const {
+          units: unitSeeds,
+          amenities: amenityKeys,
+          unitAmenities: unitKeys,
+          ...propertyValues
+        } = p;
         await tx
           .insert(properties)
           .values({ ...propertyValues, tenantId, isDemo: true })
@@ -143,7 +142,7 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
           .insert(unitAmenities)
           .values(
             unitRows.flatMap((u) =>
-              ['wifi', 'air_conditioning', 'kitchen'].map((k) => ({
+              unitKeys.map((k) => ({
                 tenantId,
                 unitId: u.id,
                 amenityId: amenityId(k),
@@ -151,30 +150,12 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
             ),
           )
           .onConflictDoNothing();
-        await tx
-          .insert(ratePlans)
-          .values(
-            unitRows.map((u) => ({
-              tenantId,
-              unitId: u.id,
-              code: 'STANDARD',
-              name: 'Standard',
-              isDefault: true,
-              currency: p.currency,
-            })),
-          )
-          .onConflictDoNothing();
-        await tx
-          .insert(pricingProfiles)
-          .values(
-            unitRows.map((u) => ({
-              tenantId,
-              unitId: u.id,
-              currency: p.currency,
-              mode: 'manual' as const,
-            })),
-          )
-          .onConflictDoNothing();
+        await createUnitDefaults(
+          tx,
+          tenantId,
+          p.currency,
+          unitRows.map((u) => u.id),
+        );
       }
 
       if (newMembership.length > 0) {

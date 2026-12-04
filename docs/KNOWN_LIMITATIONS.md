@@ -1,13 +1,23 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: playbook Prompt 4 (2026-12-04).
+Kept current with every milestone. Last updated: playbook Prompt 5 (2026-12-04).
 
-## Current state (playbook Prompt 4)
+## Current state (playbook Prompt 5)
 
 - Working today: sign-up, sign-in, sign-out, password reset, workspace onboarding,
-  workspace switcher, business settings, team (roles, invitations, removal). Properties,
-  bookings, calendar, channels, pricing and reports are still labelled placeholders, so the
-  48-table data model ([DATABASE.md](DATABASE.md)) is mostly unused by the API.
+  workspace switcher, business settings, team (roles, invitations, removal), and property
+  and unit management ([PROPERTIES.md](PROPERTIES.md)). Bookings, calendar, channels,
+  pricing and reports are still labelled placeholders.
+- **Photos are placeholders**: captions, order and the unit they show are stored, but no
+  image files can be uploaded until object storage is chosen (a cost decision).
+- Amenities can be added but not renamed or removed yet; rate plans are created
+  automatically (one `STANDARD` plan per unit) and cannot be edited until the pricing
+  milestone. Changing a unit's rates here does not yet affect any channel.
+- CSV import handles up to 2 MB / 2,000 rows per file and never deletes or archives; use the
+  screens for that. Spreadsheet apps may reformat codes such as `0101` or dates; keep code
+  columns as text.
+- Searching is a simple contains-match (no fuzzy search) and the unit list on a property page
+  is not paginated (a property can have at most a few hundred units in practice).
 - **No email provider is integrated.** Development writes auth emails (with their links) to
   the API log. In production (`EMAIL_TRANSPORT=none`) **password-reset emails are not sent**,
   so a user who forgets their password cannot recover it without support; invitations still
@@ -28,11 +38,11 @@ Kept current with every milestone. Last updated: playbook Prompt 4 (2026-12-04).
 - Security headers (CSP, HSTS) are planned at the reverse proxy (Caddy) in Prompt 14; the API
   only removes `X-Powered-By` today.
 - No committed end-to-end test suite yet; sign-up → onboarding → invite → roles → reset was
-  checked with an ad-hoc Playwright script (desktop 1280 px, mobile 390 px). A committed
+  and the Prompt 5 property flows were checked with ad-hoc Playwright scripts (desktop 1280 px, mobile 390 px). A committed
   Playwright suite arrives in Prompt 14.
-- The pilot's 11 units exist only as **demo seed data** (`Bloomstone Stays (Demo)`,
-  `is_demo = true`) with placeholder rates. Real names, addresses and rates are entered by
-  the owner once property screens exist (Prompt 5).
+- The pilot's 11 units exist only as **demo data** (`is_demo = true`, from the seed or the
+  "Load sample inventory" button) with placeholder rates. The owner must edit names,
+  addresses and rates (screens or CSV) before real use.
 - Plan prices are empty (`NULL`) until pricing is decided (Prompt 13).
 - OTA channels (Airbnb, Booking.com, Agoda, MakeMyTrip, Expedia) are listed as
   `awaiting_partner_approval` with every capability off. Only `direct`, `manual`, `ical`
