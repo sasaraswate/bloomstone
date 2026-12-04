@@ -79,7 +79,7 @@ describe.skipIf(!dbConfigured)('tenant isolation (PostgreSQL RLS, app role)', ()
           .where(eq(tenantMemberships.userId, w.userShared.id)),
       );
     expect(await roleIn(w.tenantA.id)).toEqual([{ role: 'manager' }]);
-    expect(await roleIn(w.tenantB.id)).toEqual([{ role: 'viewer' }]);
+    expect(await roleIn(w.tenantB.id)).toEqual([{ role: 'read_only' }]);
   });
 
   it('cannot insert a row into another tenant', async () => {
@@ -87,7 +87,7 @@ describe.skipIf(!dbConfigured)('tenant isolation (PostgreSQL RLS, app role)', ()
       inA((tx) =>
         tx
           .insert(tenantMemberships)
-          .values({ tenantId: w.tenantB.id, userId: w.userA.id, role: 'staff' }),
+          .values({ tenantId: w.tenantB.id, userId: w.userA.id, role: 'operations' }),
       ),
       RLS_VIOLATION,
     );
@@ -97,7 +97,7 @@ describe.skipIf(!dbConfigured)('tenant isolation (PostgreSQL RLS, app role)', ()
     const updated = await inA((tx) =>
       tx
         .update(tenantMemberships)
-        .set({ role: 'viewer' })
+        .set({ role: 'read_only' })
         .where(eq(tenantMemberships.id, w.membershipB.id))
         .returning(),
     );

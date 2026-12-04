@@ -46,7 +46,16 @@ must never be available to the request-serving process.
 - `audit_logs`: SELECT and INSERT within the current tenant; UPDATE/DELETE/TRUNCATE are
   rejected by trigger for every role.
 
-Child tables will use composite foreign keys `(tenant_id, parent_id)` referencing a
+### Policies (migration `0003_rls_inventory_append_only.sql`, playbook Prompt 3)
+
+- 35 module tables: the standard `FOR ALL` tenant policy above.
+- `subscriptions`, `invoices`, `inventory_claims`: SELECT-only for the app role (billing is
+  written by the platform; claims only by `SECURITY DEFINER` triggers).
+- `plans`, `channels` (global catalogues, no `tenant_id`): SELECT for everyone, no writes.
+- `booking_events`, `pricing_logs`: append-only triggers, like `audit_logs`.
+- Details and the full list: [DATABASE.md](../DATABASE.md).
+
+Child tables use composite foreign keys `(tenant_id, parent_id)` referencing a
 `(tenant_id, id)` unique key on the parent, so a row cannot point at another tenant's row.
 
 ## Verification
@@ -54,7 +63,9 @@ Child tables will use composite foreign keys `(tenant_id, parent_id)` referencin
 `apps/api/test/db/tenant-isolation.test.ts` and `audit.test.ts` run against real PostgreSQL
 as the app role. Disabling RLS on a single table makes 9 tests fail (checked manually in
 Milestone 1). A test also asserts that every public table has RLS enabled, so a new table
-without policies fails CI.
+without policies fails CI. Since Prompt 3, `all-tables-isolation.test.ts` discovers every
+table with a `tenant_id` column and checks cross-tenant read, update, delete and move on
+each one; disabling RLS on a single table fails 4 of its tests.
 
 ## Consequences
 

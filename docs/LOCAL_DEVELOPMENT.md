@@ -21,7 +21,7 @@ docker compose up -d                      # PostgreSQL 16 on localhost:5432 (ski
 scripts/db/setup-local.sh                 # roles + databases: bloomstone, bloomstone_test
 set -a; . ./.env; set +a                  # load env vars into this shell
 pnpm --filter @bloomstone/api db:migrate  # apply migrations (owner role)
-pnpm --filter @bloomstone/api db:seed     # demo tenant + owner user (idempotent)
+pnpm --filter @bloomstone/api db:seed     # demo tenant 'bloomstone-demo' + 11 pilot units (idempotent)
 ```
 
 Using a local PostgreSQL instead of Docker: run the setup script with your superuser
@@ -61,6 +61,8 @@ pnpm check                                 # all of the above in order
 `next build` refuses `NODE_ENV=development`; don't export `NODE_ENV` in your shell.
 
 ## 5. Database workflow
+
+Schema, policies and enforced rules are described in [DATABASE.md](DATABASE.md).
 
 - Schema: `apps/api/src/db/schema/`. After changes: `pnpm --filter @bloomstone/api db:generate`,
   review and commit the SQL in `apps/api/drizzle/`.
