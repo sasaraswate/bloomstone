@@ -9,6 +9,7 @@ import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
 import { loggerParams } from './common/logging/logging.js';
 import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
+import { BookingsModule } from './bookings/bookings.module.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { EmailModule } from './email/email.module.js';
@@ -40,6 +41,7 @@ export class AppModule {
         EmailModule,
         TenancyModule,
         PropertiesModule,
+        BookingsModule,
       ],
       controllers: [HealthController],
       providers: [

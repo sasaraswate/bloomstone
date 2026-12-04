@@ -197,3 +197,220 @@ export const PROPERTY_SEED = [
     ],
   },
 ] as const;
+
+type DemoBookingSeed = {
+  reference: string;
+  unitCode: string;
+  /** Days from today (property time zone): negative = in the past. */
+  checkInOffset: number;
+  nights: number;
+  status:
+    'inquiry' | 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
+  channelKey: string;
+  externalBookingId?: string;
+  guest: { fullName: string; email?: string; phone?: string; countryCode?: string };
+  adults: number;
+  children?: number;
+  nightlyRate: string;
+  cleaningFee?: string;
+  discount?: string;
+  /** Example rate only: GST on accommodation depends on the tariff and changes; edit per booking. */
+  gstPercent?: string;
+  /** Commission as a percent of the gross amount (example figures, not OTA terms). */
+  commissionPercent?: string;
+  /** Payments received, as a share of gross in percent, with method and day offset. */
+  payments?: {
+    percent: number;
+    method: 'cash' | 'upi' | 'bank_transfer' | 'card' | 'ota_payout';
+    dayOffset: number;
+  }[];
+  cancellationReason?: string;
+  notes?: string;
+};
+
+/**
+ * Demo reservations for the sample units: one of every status, several sources, dates
+ * relative to today so the demo always looks current. Sample DATA (editable and cancellable
+ * like any booking); guests are fictional and use example.com addresses.
+ */
+export const DEMO_BOOKING_SEED: DemoBookingSeed[] = [
+  {
+    reference: 'DEMO-1001',
+    unitCode: 'D-101',
+    checkInOffset: -10,
+    nights: 3,
+    status: 'checked_out',
+    channelKey: 'airbnb',
+    externalBookingId: 'HM-DEMO-1001',
+    guest: { fullName: 'Aarav Mehta (Demo)', email: 'aarav.demo@example.com', countryCode: 'IN' },
+    adults: 2,
+    nightlyRate: '3500.00',
+    cleaningFee: '500.00',
+    gstPercent: '5',
+    commissionPercent: '15',
+    payments: [{ percent: 100, method: 'ota_payout', dayOffset: -6 }],
+  },
+  {
+    reference: 'DEMO-1002',
+    unitCode: 'D-101',
+    checkInOffset: -2,
+    nights: 4,
+    status: 'checked_in',
+    channelKey: 'direct',
+    guest: { fullName: 'Priya Nair (Demo)', phone: '+919800000002', countryCode: 'IN' },
+    adults: 2,
+    children: 1,
+    nightlyRate: '3200.00',
+    cleaningFee: '500.00',
+    gstPercent: '5',
+    payments: [{ percent: 50, method: 'upi', dayOffset: -9 }],
+    notes: 'Late check-out requested (demo note).',
+  },
+  {
+    reference: 'DEMO-1003',
+    unitCode: 'D-102',
+    checkInOffset: 0,
+    nights: 2,
+    status: 'confirmed',
+    channelKey: 'booking_com',
+    externalBookingId: '4100000001',
+    guest: {
+      fullName: 'Rohan Kulkarni (Demo)',
+      email: 'rohan.demo@example.com',
+      countryCode: 'IN',
+    },
+    adults: 2,
+    nightlyRate: '3800.00',
+    gstPercent: '5',
+    commissionPercent: '18',
+  },
+  {
+    reference: 'DEMO-1004',
+    unitCode: 'D-103',
+    checkInOffset: -1,
+    nights: 1,
+    status: 'checked_in',
+    channelKey: 'manual',
+    guest: { fullName: 'Sneha Patil (Demo)', phone: '+919800000004' },
+    adults: 1,
+    nightlyRate: '3500.00',
+    payments: [{ percent: 100, method: 'cash', dayOffset: -1 }],
+  },
+  {
+    reference: 'DEMO-1005',
+    unitCode: 'G-101',
+    checkInOffset: 3,
+    nights: 5,
+    status: 'confirmed',
+    channelKey: 'makemytrip',
+    externalBookingId: 'NH-DEMO-1005',
+    guest: { fullName: 'Kabir Singh (Demo)', email: 'kabir.demo@example.com', countryCode: 'IN' },
+    adults: 3,
+    nightlyRate: '4500.00',
+    cleaningFee: '700.00',
+    gstPercent: '5',
+    commissionPercent: '20',
+  },
+  {
+    reference: 'DEMO-1006',
+    unitCode: 'G-201',
+    checkInOffset: 7,
+    nights: 3,
+    status: 'confirmed',
+    channelKey: 'direct',
+    guest: { fullName: 'Emma Wilson (Demo)', email: 'emma.demo@example.com', countryCode: 'GB' },
+    adults: 4,
+    children: 1,
+    nightlyRate: '7500.00',
+    cleaningFee: '1000.00',
+    discount: '1500.00',
+    gstPercent: '5',
+    payments: [{ percent: 50, method: 'bank_transfer', dayOffset: -3 }],
+  },
+  {
+    reference: 'DEMO-1007',
+    unitCode: 'G-102',
+    checkInOffset: 12,
+    nights: 2,
+    status: 'pending',
+    channelKey: 'direct',
+    guest: { fullName: 'Ananya Rao (Demo)', phone: '+919800000007' },
+    adults: 2,
+    nightlyRate: '4000.00',
+    gstPercent: '5',
+    notes: 'Waiting for the advance payment (demo note).',
+  },
+  {
+    reference: 'DEMO-1008',
+    unitCode: 'D-104',
+    checkInOffset: 20,
+    nights: 3,
+    status: 'inquiry',
+    channelKey: 'manual',
+    guest: { fullName: 'Vikram Joshi (Demo)', phone: '+919800000008' },
+    adults: 2,
+    children: 2,
+    nightlyRate: '3500.00',
+  },
+  {
+    reference: 'DEMO-1009',
+    unitCode: 'D-105',
+    checkInOffset: 5,
+    nights: 2,
+    status: 'cancelled',
+    channelKey: 'airbnb',
+    externalBookingId: 'HM-DEMO-1009',
+    guest: { fullName: 'Meera Iyer (Demo)', email: 'meera.demo@example.com' },
+    adults: 2,
+    nightlyRate: '3500.00',
+    gstPercent: '5',
+    commissionPercent: '15',
+    cancellationReason: 'Guest changed travel plans (demo).',
+  },
+  {
+    reference: 'DEMO-1010',
+    unitCode: 'D-106',
+    checkInOffset: -6,
+    nights: 2,
+    status: 'no_show',
+    channelKey: 'booking_com',
+    externalBookingId: '4100000010',
+    guest: { fullName: 'Arjun Desai (Demo)' },
+    adults: 2,
+    nightlyRate: '3500.00',
+    gstPercent: '5',
+    commissionPercent: '18',
+  },
+  {
+    reference: 'DEMO-1011',
+    unitCode: 'G-101',
+    checkInOffset: -15,
+    nights: 4,
+    status: 'checked_out',
+    channelKey: 'agoda',
+    externalBookingId: 'AG-DEMO-1011',
+    guest: { fullName: 'Liam Chen (Demo)', email: 'liam.demo@example.com', countryCode: 'SG' },
+    adults: 2,
+    nightlyRate: '4200.00',
+    cleaningFee: '700.00',
+    gstPercent: '5',
+    commissionPercent: '17',
+    payments: [{ percent: 100, method: 'ota_payout', dayOffset: -8 }],
+  },
+  {
+    reference: 'DEMO-1012',
+    unitCode: 'D-102',
+    checkInOffset: 14,
+    nights: 7,
+    status: 'confirmed',
+    channelKey: 'direct',
+    guest: { fullName: 'Fatima Shaikh (Demo)', phone: '+919800000012', countryCode: 'IN' },
+    adults: 2,
+    children: 1,
+    nightlyRate: '3000.00',
+    cleaningFee: '500.00',
+    discount: '2100.00',
+    gstPercent: '5',
+    payments: [{ percent: 30, method: 'upi', dayOffset: -2 }],
+  },
+];

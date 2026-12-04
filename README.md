@@ -4,9 +4,9 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 5 complete (properties and units).** Sign-up, workspaces, team
-> and roles, plus property/unit management with guided setup and CSV import/export. No
-> booking features yet. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
+> **Status: playbook Prompt 6 complete (reservations).** Sign-up, workspaces, team and
+> roles, property/unit management, email over SMTP, and manual bookings with lifecycle,
+> payments and history. No OTA is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
 
@@ -16,6 +16,7 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)           | System diagram, technology choices, monthly costs (INR), data flows                |
 | [docs/DATABASE.md](docs/DATABASE.md)                   | Data model, ER diagram, tenant isolation, enforced rules, retention                |
 | [docs/PROPERTIES.md](docs/PROPERTIES.md)               | Property/unit rules, API, CSV import format, test results                          |
+| [docs/BOOKINGS.md](docs/BOOKINGS.md)                   | Reservations: lifecycle, money rules, double-booking prevention, API               |
 | [docs/EMAIL.md](docs/EMAIL.md)                         | Sending email over SMTP (Gmail and others), setup, security, test status           |
 | [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
 | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |
