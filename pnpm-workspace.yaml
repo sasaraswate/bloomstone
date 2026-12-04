@@ -5,3 +5,4 @@ packages:
 # pnpm blocks dependency install scripts by default; allow only reviewed ones.
 onlyBuiltDependencies:
   - '@swc/core'
+  - esbuild

@@ -21,6 +21,14 @@ export const envSchema = z.object({
       message: 'must be a postgres:// or postgresql:// URL',
     })
     .optional(),
+  // Owner-role connection for migrations and seeding only. Never used to serve requests.
+  DATABASE_MIGRATION_URL: z
+    .string()
+    .url()
+    .refine((v) => v.startsWith('postgres://') || v.startsWith('postgresql://'), {
+      message: 'must be a postgres:// or postgresql:// URL',
+    })
+    .optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

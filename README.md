@@ -4,7 +4,7 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: Milestone 0 (foundation).** No business features yet. See
+> **Status: Milestone 1 (database and tenant isolation).** No business features yet. See
 > [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Architecture
@@ -26,13 +26,30 @@ iCal as availability-only fallback ([ADR 0005](docs/adr/0005-channel-integration
 
 ## Setup
 
-Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable`).
-PostgreSQL 16 will be required from Milestone 1.
+Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable`), PostgreSQL 16
+(local install or `docker compose up -d`), and the `psql` client.
 
 ```bash
 pnpm install
-cp .env.example .env        # placeholders only; never commit .env
+cp .env.example .env                      # local-only values; never commit .env
+docker compose up -d                      # or use your own PostgreSQL 16
+scripts/db/setup-local.sh                 # creates roles + bloomstone and bloomstone_test DBs
+set -a; . ./.env; set +a                  # load env vars into this shell
+pnpm --filter @bloomstone/api db:migrate  # apply migrations (owner role)
+pnpm --filter @bloomstone/api db:seed     # Bloomstone Stays tenant + owner user (idempotent)
+pnpm --filter @bloomstone/api test:db     # tenant-isolation and audit tests against PostgreSQL
 ```
+
+### Database workflow
+
+- Schema lives in `apps/api/src/db/schema/`. After changing it, run
+  `pnpm --filter @bloomstone/api db:generate` and commit the generated SQL in `apps/api/drizzle/`.
+- Security-sensitive SQL (RLS policies, triggers) is written by hand as a custom migration
+  (`pnpm --filter @bloomstone/api exec drizzle-kit generate --custom --name <name>`).
+- Every new tenant-owned table needs `tenant_id`, RLS enabled and policies in the same
+  migration; a test fails CI otherwise.
+- All tenant data access goes through `withTenant()`; see [ADR 0002](docs/adr/0002-tenancy-and-rls.md).
+- Migrations never run automatically on app start. Destructive changes must be called out in the PR.
 
 ## Commands
 
