@@ -55,9 +55,12 @@ Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
 - OTA channels (Airbnb, Booking.com, Agoda, MakeMyTrip, Expedia) are listed as
   `awaiting_partner_approval` with every capability off. Only `direct`, `manual`, `ical`
   (calendar-only) and a dev-only `mock` channel are usable.
-- Double-booking prevention is enforced by a database exclusion constraint and tested for
-  sequential operations; concurrent-request tests come in Prompt 7. iCal (`external`) blocks
-  are recorded but do not reserve nights, so an iCal conflict is detectable, not prevented.
+- Double-booking prevention is enforced by a database exclusion constraint and tested with
+  concurrent requests ([CALENDAR.md](CALENDAR.md)). iCal (`external`) blocks are recorded but
+  do not reserve nights, so an iCal conflict is detected and flagged, not prevented.
+- Calendar: no drag-and-drop; at most 62 days and 200 units per view; minimum stay and
+  closed-to-arrival/departure rules are stored but not yet enforced (Prompt 9 pricing); there
+  is no screen yet to mark nights closed (data only).
 - Retention/purge jobs for logs and guest-data anonymisation are designed
   ([DATABASE.md §5](DATABASE.md#5-deletion-soft-deletion-and-retention)) but not implemented.
 - Migration `0002` renames membership roles (staff/housekeeper → operations,

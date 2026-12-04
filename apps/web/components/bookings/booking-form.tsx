@@ -22,7 +22,9 @@ import {
 } from '@/lib/bookings';
 import { formatMoney } from '@/lib/properties';
 
-type Mode = { kind: 'create'; defaultCheckIn: string } | { kind: 'edit'; booking: Booking };
+type Mode =
+  | { kind: 'create'; defaultCheckIn: string; defaultCheckOut?: string }
+  | { kind: 'edit'; booking: Booking };
 
 const CREATE_STATUSES = [
   ['confirmed', 'Confirmed (blocks the dates)'],
@@ -72,7 +74,7 @@ function initialState(mode: Mode, units: BookableUnit[]) {
   return {
     unitId: u?.id ?? '',
     checkIn: mode.defaultCheckIn,
-    checkOut: '',
+    checkOut: mode.defaultCheckOut ?? '',
     adults: '2',
     children: '0',
     infants: '0',

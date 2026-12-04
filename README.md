@@ -4,9 +4,10 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 6 complete (reservations).** Sign-up, workspaces, team and
-> roles, property/unit management, email over SMTP, and manual bookings with lifecycle,
-> payments and history. No OTA is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
+> **Status: playbook Prompt 7 complete (calendar).** Sign-up, workspaces, team and
+> roles, property/unit management, email over SMTP, manual bookings with lifecycle,
+> payments and history, and a central calendar with blocks and concurrency-tested
+> double-booking prevention. No OTA is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
 
@@ -17,21 +18,24 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | [docs/DATABASE.md](docs/DATABASE.md)                   | Data model, ER diagram, tenant isolation, enforced rules, retention                |
 | [docs/PROPERTIES.md](docs/PROPERTIES.md)               | Property/unit rules, API, CSV import format, test results                          |
 | [docs/BOOKINGS.md](docs/BOOKINGS.md)                   | Reservations: lifecycle, money rules, double-booking prevention, API               |
+| [docs/CALENDAR.md](docs/CALENDAR.md)                   | Calendar, date semantics, availability and double-booking prevention               |
 | [docs/EMAIL.md](docs/EMAIL.md)                         | Sending email over SMTP (Gmail and others), setup, security, test status           |
 | [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
 | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |
 
 ## Build progress (Claude Build Prompt Playbook)
 
-| Prompt | Milestone                             | Status                                                                                |
-| ------ | ------------------------------------- | ------------------------------------------------------------------------------------- |
-| 0      | Project rules                         | Done                                                                                  |
-| 1      | Product requirements and architecture | Done, pending founder review                                                          |
-| 2      | Repository and app skeleton           | Done                                                                                  |
-| 3      | Database schema and tenant isolation  | Done: 44 tables, RLS on all tenant tables, double-booking constraint, pilot demo seed |
-| 4      | Authentication, roles and onboarding  | Done: Better Auth, 5 roles, invitations, workspace switcher, rate limits              |
-| 5      | Property and unit management          | Done: CRUD/archive, guided setup, CSV import/export, photos (placeholders), counts    |
-| 6–16   | Reservations → commercial beta        | Not started                                                                           |
+| Prompt | Milestone                              | Status                                                                                |
+| ------ | -------------------------------------- | ------------------------------------------------------------------------------------- |
+| 0      | Project rules                          | Done                                                                                  |
+| 1      | Product requirements and architecture  | Done, pending founder review                                                          |
+| 2      | Repository and app skeleton            | Done                                                                                  |
+| 3      | Database schema and tenant isolation   | Done: 44 tables, RLS on all tenant tables, double-booking constraint, pilot demo seed |
+| 4      | Authentication, roles and onboarding   | Done: Better Auth, 5 roles, invitations, workspace switcher, rate limits              |
+| 5      | Property and unit management           | Done: CRUD/archive, guided setup, CSV import/export, photos (placeholders), counts    |
+| 6      | Reservations                           | Done: manual bookings, lifecycle, money in paise, payments, demo bookings             |
+| 7      | Calendar and double-booking prevention | Done: month/week/day calendar, blocks, availability API, concurrency-tested           |
+| 8–16   | iCal sync → commercial beta            | Not started                                                                           |
 
 ## Architecture
 

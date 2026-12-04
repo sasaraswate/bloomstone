@@ -11,7 +11,14 @@ import { api, errorMessage } from '@/lib/api';
 import { STATUS_LABELS, TRANSITION_LABELS, type Booking, type BookingStatus } from '@/lib/bookings';
 
 /** Lifecycle buttons for a booking: only the moves the API allows from its current status. */
-export function BookingActions({ booking }: { booking: Booking }) {
+export function BookingActions({
+  booking,
+  onChanged,
+}: {
+  booking: Booking;
+  /** Called after a successful change (e.g. to reload a panel). */
+  onChanged?: () => void;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string>();
@@ -35,6 +42,7 @@ export function BookingActions({ booking }: { booking: Booking }) {
     try {
       await api(`/bookings/${booking.id}/status`, { method: 'POST', body: { status } });
       router.refresh();
+      onChanged?.();
     } catch (e) {
       setMsg(errorMessage(e));
     } finally {
@@ -50,6 +58,7 @@ export function BookingActions({ booking }: { booking: Booking }) {
       await api(`/bookings/${booking.id}/cancel`, { method: 'POST', body: { reason } });
       setCancelOpen(false);
       router.refresh();
+      onChanged?.();
     } catch (err) {
       setMsg(errorMessage(err));
     } finally {

@@ -61,3 +61,12 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }
+
+/* Diagonal hatching for owner/maintenance blocks and closed nights on the calendar. */
+@utility calendar-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    color-mix(in oklab, currentColor 14%, transparent) 4px 6px
+  );
+}

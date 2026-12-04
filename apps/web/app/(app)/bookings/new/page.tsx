@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { BookingForm } from '@/components/bookings/booking-form';
 import { Alert } from '@/components/ui/alert';
 import type { BookableUnit, Channel } from '@/lib/bookings';
+import { isDate } from '@/lib/calendar';
 import { hasPermission } from '@/lib/me';
 import { apiServer, getMe } from '@/lib/me.server';
 
@@ -24,6 +25,11 @@ export default async function NewBookingPage({
     apiServer<{ today: string }>('/bookings/summary'),
   ]);
   const unitId = typeof sp.unitId === 'string' ? sp.unitId : '';
+  const checkIn = typeof sp.checkIn === 'string' && isDate(sp.checkIn) ? sp.checkIn : summary.today;
+  const checkOut =
+    typeof sp.checkOut === 'string' && isDate(sp.checkOut) && sp.checkOut > checkIn
+      ? sp.checkOut
+      : undefined;
   const ordered = [...units.items].sort((a, b) => (a.id === unitId ? -1 : b.id === unitId ? 1 : 0));
 
   return (
@@ -44,7 +50,7 @@ export default async function NewBookingPage({
         </Alert>
       ) : (
         <BookingForm
-          mode={{ kind: 'create', defaultCheckIn: summary.today }}
+          mode={{ kind: 'create', defaultCheckIn: checkIn, defaultCheckOut: checkOut }}
           units={ordered}
           channels={channels.channels}
         />

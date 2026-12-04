@@ -26,8 +26,6 @@ import {
   bookingTaxLines,
   channels,
   guests,
-  inventoryBlocks,
-  inventoryClaims,
   payments,
   properties,
   tenants,
@@ -35,6 +33,7 @@ import {
   users,
 } from '../db/schema/index.js';
 import { withTenant } from '../db/tenant-context.js';
+import { assertFree } from '../inventory/availability.js';
 import type { Actor } from '../tenancy/tenancy.service.js';
 import {
   addEvent,
@@ -220,8 +219,7 @@ export class BookingsService {
     }
   }
 
-  /** Bookings and blocks already holding any of these nights on the unit. */
-  private async overlapping(
+  private assertNoOverlap(
     tx: Transaction,
     actor: Actor,
     unitId: string,
@@ -229,55 +227,9 @@ export class BookingsService {
     checkOut: string,
     excludeBookingId?: string,
   ) {
-    const rows = await tx
-      .select({
-        bookingId: inventoryClaims.bookingId,
-        blockId: inventoryClaims.blockId,
-        reference: bookings.reference,
-        blockType: inventoryBlocks.blockType,
-      })
-      .from(inventoryClaims)
-      .leftJoin(
-        bookings,
-        and(
-          eq(bookings.tenantId, inventoryClaims.tenantId),
-          eq(bookings.id, inventoryClaims.bookingId),
-        ),
-      )
-      .leftJoin(
-        inventoryBlocks,
-        and(
-          eq(inventoryBlocks.tenantId, inventoryClaims.tenantId),
-          eq(inventoryBlocks.id, inventoryClaims.blockId),
-        ),
-      )
-      .where(
-        and(
-          eq(inventoryClaims.tenantId, actor.tenantId),
-          eq(inventoryClaims.unitId, unitId),
-          sql`${inventoryClaims.nights} && daterange(${checkIn}::date, ${checkOut}::date, '[)')`,
-        ),
-      );
-    return rows.filter((r) => !excludeBookingId || r.bookingId !== excludeBookingId);
-  }
-
-  private async assertNoOverlap(
-    tx: Transaction,
-    actor: Actor,
-    unitId: string,
-    checkIn: string,
-    checkOut: string,
-    excludeBookingId?: string,
-  ) {
-    const hits = await this.overlapping(tx, actor, unitId, checkIn, checkOut, excludeBookingId);
-    if (hits.length === 0) return;
-    const what = hits
-      .map((h) => (h.reference ? `booking ${h.reference}` : `a ${h.blockType ?? ''} block`))
-      .join(', ');
-    throw new ApiError('CONFLICT', `These dates overlap ${what} on this unit`, {
-      field: 'checkIn',
-      reason: 'overlap',
-      conflicts: hits.map((h) => ({ reference: h.reference, blockType: h.blockType })),
+    return assertFree(tx, actor.tenantId, unitId, checkIn, checkOut, {
+      excludeBookingId,
+      checkClosed: true,
     });
   }
 
