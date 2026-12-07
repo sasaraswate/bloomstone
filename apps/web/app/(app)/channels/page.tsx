@@ -17,7 +17,8 @@ import {
   type IntegrationStatus,
   type Overview,
 } from '@/lib/channels';
-import { hasPermission } from '@/lib/me';
+import { hasPermission, hasFeature } from '@/lib/me';
+import { UpgradeNotice } from '@/components/billing/upgrade-notice';
 import { apiServer, getMe } from '@/lib/me.server';
 
 export const metadata: Metadata = { title: 'Channels' };
@@ -38,6 +39,14 @@ const ACCOUNT_VARIANT: Record<AccountStatus, 'success' | 'warning' | 'destructiv
 export default async function ChannelsPage() {
   const me = await getMe();
   if (!me?.currentWorkspace) redirect('/login');
+  if (!hasFeature(me, 'channel_manager')) {
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Channels</h1>
+        <UpgradeNotice me={me} feature="channel_manager" />
+      </div>
+    );
+  }
   const data = await apiServer<Overview>('/channels');
   const canManage = hasPermission(me, 'channels.manage');
   const connectable = data.channels.filter((c) => c.connectable);

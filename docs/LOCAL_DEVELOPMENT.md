@@ -18,7 +18,7 @@ paid services are needed.
 pnpm install
 cp .env.example .env                      # local-only values; never commit .env
 docker compose up -d                      # PostgreSQL 16 on localhost:5432 (skip if installed locally)
-scripts/db/setup-local.sh                 # 3 roles (app, auth, owner) + databases: bloomstone, bloomstone_test
+scripts/db/setup-local.sh                 # 4 roles (app, auth, platform, owner) + databases: bloomstone, bloomstone_test
 set -a; . ./.env; set +a                  # load env vars into this shell
 pnpm --filter @bloomstone/api db:migrate  # apply migrations (owner role)
 pnpm --filter @bloomstone/api db:seed     # demo tenant 'bloomstone-demo' + 11 pilot units (idempotent)
@@ -103,13 +103,15 @@ Schema, policies and enforced rules are described in [DATABASE.md](DATABASE.md).
 
 ## 7. Troubleshooting
 
-| Symptom                                 | Fix                                                                                    |
-| --------------------------------------- | -------------------------------------------------------------------------------------- |
-| `ECONNREFUSED 127.0.0.1:5432`           | PostgreSQL isn't running: `docker compose up -d`                                       |
-| `Invalid environment configuration: …`  | Fix the named variable in `.env` (see `.env.example`)                                  |
-| Dashboard shows API "Unreachable"       | Start `pnpm dev:api`, or set `API_INTERNAL_URL` for the web app                        |
-| `[db tests] SKIPPED`                    | Export `TEST_DATABASE_URL`, `TEST_DATABASE_MIGRATION_URL` and `TEST_DATABASE_AUTH_URL` |
-| `role "bloomstone_auth" does not exist` | Re-run `scripts/db/setup-local.sh`, then migrate again                                 |
-| Sign-in says "Too many attempts"        | Rate limit (5/min per IP); wait a minute, or restart the API locally                   |
-| Auth routes answer 503                  | Set `AUTH_DATABASE_URL` and `AUTH_SECRET` in `.env`                                    |
-| `next build` fails about `NODE_ENV`     | `unset NODE_ENV`                                                                       |
+| Symptom                                                      | Fix                                                                                                                  |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `ECONNREFUSED 127.0.0.1:5432`                                | PostgreSQL isn't running: `docker compose up -d`                                                                     |
+| `Invalid environment configuration: …`                       | Fix the named variable in `.env` (see `.env.example`)                                                                |
+| Dashboard shows API "Unreachable"                            | Start `pnpm dev:api`, or set `API_INTERNAL_URL` for the web app                                                      |
+| `[db tests] SKIPPED`                                         | Export `TEST_DATABASE_URL`, `TEST_DATABASE_MIGRATION_URL`, `TEST_DATABASE_AUTH_URL` and `TEST_DATABASE_PLATFORM_URL` |
+| `role "bloomstone_auth" does not exist`                      | Re-run `scripts/db/setup-local.sh`, then migrate again                                                               |
+| Sign-in says "Too many attempts"                             | Rate limit (5/min per IP); wait a minute, or restart the API locally                                                 |
+| `role "bloomstone_platform" does not exist` (migration 0010) | Re-run `scripts/db/setup-local.sh` (or `bootstrap.sql` with `platform_password`), then migrate again                 |
+| Billing or Admin answer 503                                  | Set `PLATFORM_DATABASE_URL` in `.env`                                                                                |
+| Auth routes answer 503                                       | Set `AUTH_DATABASE_URL` and `AUTH_SECRET` in `.env`                                                                  |
+| `next build` fails about `NODE_ENV`                          | `unset NODE_ENV`                                                                                                     |

@@ -11,7 +11,13 @@ export const ERROR_CODES = {
   VALIDATION_FAILED: 400,
   BAD_REQUEST: 400,
   UNAUTHENTICATED: 401,
+  // The workspace's subscription has lapsed: it is read-only until billing is fixed.
+  SUBSCRIPTION_INACTIVE: 402,
   FORBIDDEN: 403,
+  // The plan's property, unit or user limit is reached (details: limit, max, plan).
+  PLAN_LIMIT_REACHED: 403,
+  // The feature is not included in the workspace's plan (details: feature).
+  FEATURE_NOT_IN_PLAN: 403,
   NOT_FOUND: 404,
   METHOD_NOT_ALLOWED: 405,
   CONFLICT: 409,

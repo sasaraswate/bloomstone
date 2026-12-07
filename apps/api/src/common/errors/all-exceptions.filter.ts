@@ -49,6 +49,11 @@ export function toErrorBody(
     code = STATUS_TO_CODE[status] ?? (status >= 500 ? 'INTERNAL_ERROR' : 'BAD_REQUEST');
     message =
       status >= 500 ? SAFE_MESSAGES.INTERNAL_ERROR! : (SAFE_MESSAGES[code] ?? exception.message);
+  } else if (pgErrorCode(exception) === 'BSL01') {
+    // Plan limit trigger (migration 0010).
+    code = 'PLAN_LIMIT_REACHED';
+    details = planLimitDetails(exception);
+    message = planLimitMessage(details as PlanLimitDetails | undefined);
   } else if (pgErrorCode(exception) === '42501') {
     // Row-level security / privilege violation: never reveal whether the row exists.
     code = 'FORBIDDEN';
@@ -62,6 +67,37 @@ export function toErrorBody(
   if (details !== undefined) body.error.details = details;
   if (requestId) body.error.requestId = requestId;
   return { status: ERROR_CODES[code], body };
+}
+
+export interface PlanLimitDetails {
+  limit: 'properties' | 'units' | 'users';
+  max: number;
+  plan: string;
+}
+
+function planLimitDetails(e: unknown): PlanLimitDetails | undefined {
+  const candidate = ((e as { cause?: unknown })?.cause ?? e) as { detail?: unknown };
+  try {
+    const d = JSON.parse(String(candidate.detail)) as PlanLimitDetails;
+    return ['properties', 'units', 'users'].includes(d.limit) ? d : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The user-facing message when `e` is a plan-limit error from the database, else undefined. */
+export function planLimitError(e: unknown): string | undefined {
+  return pgErrorCode(e) === 'BSL01' ? planLimitMessage(planLimitDetails(e)) : undefined;
+}
+
+export function planLimitMessage(d: PlanLimitDetails | undefined): string {
+  if (!d) return 'Your plan limit is reached. Upgrade the plan to add more.';
+  const what = { properties: 'properties', units: 'units', users: 'users' }[d.limit];
+  const fix =
+    d.limit === 'users'
+      ? 'Upgrade the plan or remove a member first.'
+      : `Upgrade the plan or archive ${d.limit === 'units' ? 'a unit' : 'a property'} first.`;
+  return `Your ${d.plan} plan allows ${d.max} ${what}. ${fix}`;
 }
 
 /** SQLSTATE of a PostgreSQL error, whether thrown directly (pg) or wrapped by Drizzle in `cause`. */

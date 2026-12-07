@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { BillingBanner } from '@/components/billing/billing-banner';
 import type { Me } from '@/lib/me';
 import { Brand } from './brand';
 import { MobileNav } from './mobile-nav';
@@ -41,6 +42,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
           </div>
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+          <BillingBanner me={me} />
           {children}
         </main>
       </div>

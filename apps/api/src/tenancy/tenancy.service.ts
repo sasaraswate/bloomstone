@@ -4,6 +4,7 @@ import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { assignableRoles, type Role } from '../auth/permissions.js';
 import { EmailSettingsService } from '../email/email-settings.service.js';
 import { ApiError } from '../common/errors/api-error.js';
+import { planLimitMessage } from '../common/errors/all-exceptions.filter.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { recordAudit } from '../db/audit.js';
@@ -246,6 +247,27 @@ export class TenancyService {
     );
   }
 
+  /**
+   * The plan's user limit counts members plus open invitations, so the owner finds out when
+   * inviting rather than when the invitee accepts. (The database enforces the limit on
+   * members regardless: migration 0010.)
+   */
+  private async checkUserLimit(tx: Transaction) {
+    const { rows } = await tx.execute<{ plan: string; max_users: number | null; used: number }>(sql`
+      select p.name as plan, p.max_users,
+             (select count(*)::int from tenant_memberships)
+           + (select count(*)::int from tenant_invitations
+               where accepted_at is null and revoked_at is null and expires_at > now()) as used
+        from subscriptions s join plans p on p.id = s.plan_id
+       order by (s.status in ('trialing', 'active', 'past_due')) desc, s.created_at desc
+       limit 1`);
+    const r = rows[0];
+    if (r && r.max_users !== null && r.used >= r.max_users) {
+      const details = { limit: 'users' as const, max: r.max_users, plan: r.plan };
+      throw new ApiError('PLAN_LIMIT_REACHED', planLimitMessage(details), details);
+    }
+  }
+
   async createInvitation(actor: Actor, email: string, role: Exclude<Role, 'owner'>) {
     if (!assignableRoles(actor.role).includes(role)) {
       throw new ApiError('FORBIDDEN', 'Your role cannot grant this role', { role });
@@ -260,6 +282,7 @@ export class TenancyService {
         .innerJoin(users, eq(users.id, tenantMemberships.userId))
         .where(sql`lower(${users.email}) = ${email}`);
       if (member) throw new ApiError('CONFLICT', 'This person is already a member');
+      await this.checkUserLimit(tx);
 
       // An expired, unused invitation must not block a new one.
       await tx

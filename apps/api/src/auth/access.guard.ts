@@ -9,7 +9,16 @@ import { TenancyRepository } from '../tenancy/tenancy.repository.js';
 import { TENANT_COOKIE, TENANT_HEADER, type AccessRequest } from './access.js';
 import { AUTH } from './auth.tokens.js';
 import type { Auth } from './auth.js';
-import { IS_PUBLIC, REQUIRED_PERMISSION } from './decorators.js';
+import { FEATURES, hasFeature, type FeatureKey } from '../billing/entitlements.js';
+import { computeStanding } from '../billing/standing.js';
+import { PlatformRepository } from '../platform/platform.repository.js';
+import {
+  ALLOW_READ_ONLY,
+  IS_PUBLIC,
+  PLATFORM_ADMIN,
+  REQUIRED_FEATURE,
+  REQUIRED_PERMISSION,
+} from './decorators.js';
 import { can, type Permission } from './permissions.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -20,9 +29,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  *  1. Rejects cross-site state-changing requests (CSRF defence in depth; session cookies
  *     are also SameSite=Lax).
  *  2. Requires a valid session unless the route is @Public().
- *  3. On @RequirePermission routes: resolves the tenant (X-Tenant-Id header, else the
+ *  3. On @PlatformAdmin routes: requires the user to be a super-admin (platform_admins).
+ *  4. On @RequirePermission routes: resolves the tenant (X-Tenant-Id header, else the
  *     tenant cookie, else the user's only tenant), verifies membership IN THE DATABASE and
  *     checks the role. A tenant id from the browser is only ever a request, never trusted.
+ *  5. Then the subscription (docs/BILLING.md): a lapsed workspace is read-only (changes
+ *     refused with SUBSCRIPTION_INACTIVE except @AllowWhenReadOnly routes), and
+ *     @RequireFeature routes need the feature in the workspace's plan.
  */
 @Injectable()
 export class AccessGuard implements CanActivate {
@@ -33,6 +46,7 @@ export class AccessGuard implements CanActivate {
     @Inject(AUTH) private readonly auth: Auth | null,
     @Inject(ENV) env: Env,
     private readonly tenancy: TenancyRepository,
+    private readonly platform: PlatformRepository,
   ) {
     this.allowedOrigins = new Set([env.APP_PUBLIC_URL, ...env.WEB_ORIGINS]);
   }
@@ -53,6 +67,13 @@ export class AccessGuard implements CanActivate {
       sessionId: session.session.id,
     };
 
+    if (this.reflector.getAllAndOverride<boolean>(PLATFORM_ADMIN, targets)) {
+      if (!(await this.platform.isPlatformAdmin(session.user.id))) {
+        throw new ApiError('FORBIDDEN', 'You do not have access to this resource');
+      }
+      return true;
+    }
+
     const permission = this.reflector.getAllAndOverride<Permission | undefined>(
       REQUIRED_PERMISSION,
       targets,
@@ -60,13 +81,39 @@ export class AccessGuard implements CanActivate {
     if (!permission) return true;
 
     const tenantId = await this.requestedTenant(req, session.user.id);
-    const role = await this.tenancy.membershipRole(tenantId, session.user.id);
+    const ctx = await this.tenancy.accessContext(tenantId, session.user.id);
     // Same answer whether the tenant does not exist or the user is not a member.
-    if (!role) throw new ApiError('FORBIDDEN', 'You do not have access to this workspace');
+    if (!ctx) throw new ApiError('FORBIDDEN', 'You do not have access to this workspace');
+    const { role } = ctx;
     if (!can(role, permission)) {
       throw new ApiError('FORBIDDEN', 'Your role does not allow this action', { permission, role });
     }
-    req.access.tenant = { id: tenantId, role };
+    const standing = computeStanding(ctx.subscription);
+    req.access.tenant = { id: tenantId, role, standing, planCode: ctx.planCode };
+
+    const feature = this.reflector.getAllAndOverride<FeatureKey | undefined>(
+      REQUIRED_FEATURE,
+      targets,
+    );
+    // A workspace with no subscription at all is platform-managed: no plan restrictions.
+    if (feature && ctx.subscription && !hasFeature(ctx.features, feature)) {
+      throw new ApiError(
+        'FEATURE_NOT_IN_PLAN',
+        `${FEATURES[feature].label} is not included in your plan. Upgrade to use it.`,
+        { feature },
+      );
+    }
+    if (
+      standing.access === 'read_only' &&
+      !SAFE_METHODS.has(req.method) &&
+      !this.reflector.getAllAndOverride<boolean>(ALLOW_READ_ONLY, targets)
+    ) {
+      throw new ApiError(
+        'SUBSCRIPTION_INACTIVE',
+        'This workspace is read-only because its subscription is not active. The owner can renew it in Settings → Billing.',
+        { reason: standing.reason },
+      );
+    }
     return true;
   }
 

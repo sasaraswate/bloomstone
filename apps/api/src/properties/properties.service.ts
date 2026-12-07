@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import { ApiError } from '../common/errors/api-error.js';
+import { planLimitError } from '../common/errors/all-exceptions.filter.js';
 import { recordAudit } from '../db/audit.js';
 import type { DatabaseHandle, Transaction } from '../db/client.js';
 import { DATABASE } from '../db/database.module.js';
@@ -1008,6 +1009,8 @@ export class PropertiesService {
       if (e instanceof ApiError && e.code === 'CONFLICT') {
         return { ok: false as const, dryRun, issues: [{ row: 0, message: e.message }] };
       }
+      const limit = planLimitError(e);
+      if (limit) return { ok: false as const, dryRun, issues: [{ row: 0, message: limit }] };
       throw e;
     }
   }

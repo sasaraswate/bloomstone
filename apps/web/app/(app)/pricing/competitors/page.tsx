@@ -7,7 +7,8 @@ import { CompetitorsManager } from '@/components/market/competitors-manager';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { CompetitorList } from '@/lib/market';
-import { hasPermission } from '@/lib/me';
+import { hasPermission, hasFeature } from '@/lib/me';
+import { UpgradeNotice } from '@/components/billing/upgrade-notice';
 import { apiServer, getMe } from '@/lib/me.server';
 
 export const metadata: Metadata = { title: 'Competitors' };
@@ -19,6 +20,14 @@ export default async function CompetitorsPage({
 }) {
   const me = await getMe();
   if (!me?.currentWorkspace) redirect('/login');
+  if (!hasFeature(me, 'market_intelligence')) {
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Competitors and rates</h1>
+        <UpgradeNotice me={me} feature="market_intelligence" />
+      </div>
+    );
+  }
   const sp = await searchParams;
   const status = ['active', 'inactive', 'all'].includes(String(sp.status))
     ? String(sp.status)

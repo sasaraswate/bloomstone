@@ -1,10 +1,11 @@
-import { AlertCircleIcon, CheckCircle2Icon, InfoIcon } from 'lucide-react';
+import { AlertCircleIcon, CheckCircle2Icon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 const STYLES = {
   error: { cls: 'border-destructive/30 bg-destructive/5 text-destructive', Icon: AlertCircleIcon },
   success: { cls: 'border-success/30 bg-success/5 text-success', Icon: CheckCircle2Icon },
+  warning: { cls: 'border-warning/30 bg-warning/5 text-foreground', Icon: TriangleAlertIcon },
   info: { cls: 'border-border bg-muted text-foreground', Icon: InfoIcon },
 } as const;
 

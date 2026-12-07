@@ -27,6 +27,7 @@ jobs:
       TEST_DATABASE_URL: postgresql://bloomstone_app:app-ci-only@localhost:5432/bloomstone_test
       TEST_DATABASE_MIGRATION_URL: postgresql://bloomstone_owner:owner-ci-only@localhost:5432/bloomstone_test
       TEST_DATABASE_AUTH_URL: postgresql://bloomstone_auth:auth-ci-only@localhost:5432/bloomstone_test
+      TEST_DATABASE_PLATFORM_URL: postgresql://bloomstone_platform:platform-ci-only@localhost:5432/bloomstone_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -42,6 +43,7 @@ jobs:
           OWNER_PASSWORD: owner-ci-only
           APP_PASSWORD: app-ci-only
           AUTH_PASSWORD: auth-ci-only
+          PLATFORM_PASSWORD: platform-ci-only
           DB_NAMES: bloomstone_test
       - run: pnpm format:check
       - run: pnpm lint

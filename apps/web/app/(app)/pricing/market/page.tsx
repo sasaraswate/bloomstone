@@ -7,6 +7,8 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/input';
 import { ageLabel, capturedLabel, type Comparison, type CompetitorList } from '@/lib/market';
+import { hasFeature } from '@/lib/me';
+import { UpgradeNotice } from '@/components/billing/upgrade-notice';
 import { getMe, apiServer } from '@/lib/me.server';
 import { addDays, type PricingUnit } from '@/lib/pricing';
 import type { PropertyList } from '@/lib/properties';
@@ -23,6 +25,14 @@ export default async function MarketPage({
 }) {
   const me = await getMe();
   if (!me?.currentWorkspace) redirect('/login');
+  if (!hasFeature(me, 'market_intelligence')) {
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Market comparison</h1>
+        <UpgradeNotice me={me} feature="market_intelligence" />
+      </div>
+    );
+  }
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
   const [props, unitsRes, comps] = await Promise.all([

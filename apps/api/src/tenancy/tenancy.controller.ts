@@ -20,7 +20,17 @@ import {
   type RequestAccess,
 } from '../auth/access.js';
 import { actorOf, type TenantRequestAccess } from '../auth/actor.js';
-import { Access, Public, RequirePermission, TenantAccess } from '../auth/decorators.js';
+import {
+  Access,
+  AllowWhenReadOnly,
+  Public,
+  RequirePermission,
+  TenantAccess,
+} from '../auth/decorators.js';
+import { featureMap } from '../billing/entitlements.js';
+import { computeStanding } from '../billing/standing.js';
+import { PlatformRepository } from '../platform/platform.repository.js';
+import { TenancyRepository } from './tenancy.repository.js';
 import { permissionsFor } from '../auth/permissions.js';
 import { ApiError } from '../common/errors/api-error.js';
 import { parseCookies } from '../common/http/cookies.js';
@@ -45,10 +55,15 @@ type Tenant = TenantRequestAccess;
 const actor = actorOf;
 const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
+// Workspace settings and members stay usable when a lapsed subscription makes the workspace
+// read-only (docs/BILLING.md).
 @Controller()
+@AllowWhenReadOnly()
 export class TenancyController {
   constructor(
     private readonly tenancy: TenancyService,
+    private readonly repo: TenancyRepository,
+    private readonly platform: PlatformRepository,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -63,8 +78,13 @@ export class TenancyController {
     const current =
       workspaces.find((w) => w.tenantId === requested) ??
       (workspaces.length === 1 ? workspaces[0] : undefined);
+    const [ctx, isPlatformAdmin] = await Promise.all([
+      current ? this.repo.accessContext(current.tenantId, access.user.id) : null,
+      this.platform.isPlatformAdmin(access.user.id),
+    ]);
     return {
       user: access.user,
+      isPlatformAdmin,
       workspaces: workspaces.map((w) => ({
         id: w.tenantId,
         name: w.name,
@@ -77,6 +97,14 @@ export class TenancyController {
             name: current.name,
             role: current.role,
             permissions: permissionsFor(current.role),
+            billing: ctx
+              ? {
+                  planCode: ctx.planCode,
+                  planName: ctx.planName,
+                  features: featureMap(ctx.features),
+                  standing: computeStanding(ctx.subscription),
+                }
+              : null,
           }
         : null,
     };

@@ -1,8 +1,8 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
+Kept current with every milestone. Last updated: playbook Prompt 13 (2026-12-07).
 
-## Current state (playbook Prompt 12)
+## Current state (playbook Prompt 13)
 
 - Working today: sign-up and workspaces, team and roles, properties and units, bookings with
   payments, the calendar, iCal sync (dates only), pricing recommendations, competitor rates,
@@ -102,6 +102,14 @@ Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
   never converted. Bedrooms is the only comparability filter. Rates cannot be edited or
   deleted one by one; switch a listing off instead. Staleness (7 days) is fixed for the
   screens; rules have their own `maxAgeDays`.
+- **Billing (Prompt 13):** Razorpay runs in **test mode only** and was tested against a local
+  stand-in, **not against Razorpay itself** (no test keys yet). Plan prices are not set (D-08),
+  so no plan can be bought until a super-admin enters prices and Razorpay plan ids. No GST
+  tax invoices are generated: billing history lists payment records only. After the trial,
+  changing plan is a new checkout. The new plan starts a fresh period, the old provider
+  subscription is cancelled, and **unused time is not credited (no proration)**.
+  The user limit counts open invitations; limits on units are off in the example plans.
+  Without `PLATFORM_DATABASE_URL`, billing and the super-admin console answer 503.
 - Retention/purge jobs for logs and guest-data anonymisation are designed
   ([DATABASE.md §5](DATABASE.md#5-deletion-soft-deletion-and-retention)) but not implemented.
 - Migration `0002` renames membership roles (staff/housekeeper → operations,

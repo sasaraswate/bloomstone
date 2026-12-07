@@ -82,22 +82,22 @@ erDiagram
   tenants ||--o{ webhook_events : receives
 ```
 
-### Tables by module (49)
+### Tables by module (52)
 
-| Module          | Tables                                                                                                                                             |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tenancy         | `tenants`, `users`, `tenant_memberships` (roles: owner, admin, manager, operations, read_only), `tenant_invitations`, `audit_logs`                 |
-| Authentication  | `auth_sessions`, `auth_accounts` (password hashes), `auth_verifications` (reset tokens): auth role only, [ADR 0006](adr/0006-authentication.md)    |
-| Billing         | `plans` (global), `subscriptions`, `invoices`                                                                                                      |
-| Properties      | `properties`, `units`, `amenities`, `property_amenities`, `unit_amenities`, `photos`, `rate_plans`                                                 |
-| Channels        | `channels` (global), `channel_accounts`, `channel_credentials`, `channel_listings`, `channel_mappings`, `sync_jobs`, `sync_logs`, `webhook_events` |
-| Calendar (iCal) | `calendar_feeds`, `calendar_sync_runs`                                                                                                             |
-| Bookings        | `guests`, `bookings`, `booking_financials`, `booking_tax_lines`, `booking_channel_refs`, `payments`, `booking_events`                              |
-| Inventory       | `inventory_blocks`, `inventory_claims`, `daily_availability`                                                                                       |
-| Pricing         | `pricing_profiles`, `pricing_rules`, `daily_prices`, `pricing_logs`                                                                                |
-| Market          | `competitor_properties`, `competitor_rates`, `market_data` (manual/CSV/licensed data only, never scraped)                                          |
-| Operations      | `expenses`, `housekeeping_tasks`, `maintenance_tasks`                                                                                              |
-| Notifications   | `notifications`, `tenant_email_settings` (workspace SMTP, password encrypted)                                                                      |
+| Module          | Tables                                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tenancy         | `tenants`, `users`, `tenant_memberships` (roles: owner, admin, manager, operations, read_only), `tenant_invitations`, `audit_logs`                     |
+| Authentication  | `auth_sessions`, `auth_accounts` (password hashes), `auth_verifications` (reset tokens): auth role only, [ADR 0006](adr/0006-authentication.md)        |
+| Billing         | `plans` (global), `subscriptions`, `invoices`, `billing_checkouts`, `payment_events`, `platform_admins` (platform role only, [BILLING.md](BILLING.md)) |
+| Properties      | `properties`, `units`, `amenities`, `property_amenities`, `unit_amenities`, `photos`, `rate_plans`                                                     |
+| Channels        | `channels` (global), `channel_accounts`, `channel_credentials`, `channel_listings`, `channel_mappings`, `sync_jobs`, `sync_logs`, `webhook_events`     |
+| Calendar (iCal) | `calendar_feeds`, `calendar_sync_runs`                                                                                                                 |
+| Bookings        | `guests`, `bookings`, `booking_financials`, `booking_tax_lines`, `booking_channel_refs`, `payments`, `booking_events`                                  |
+| Inventory       | `inventory_blocks`, `inventory_claims`, `daily_availability`                                                                                           |
+| Pricing         | `pricing_profiles`, `pricing_rules`, `daily_prices`, `pricing_logs`                                                                                    |
+| Market          | `competitor_properties`, `competitor_rates`, `market_data` (manual/CSV/licensed data only, never scraped)                                              |
+| Operations      | `expenses`, `housekeeping_tasks`, `maintenance_tasks`                                                                                                  |
+| Notifications   | `notifications`, `tenant_email_settings` (workspace SMTP, password encrypted)                                                                          |
 
 Tables are created now so the data model is reviewed once; the API modules that use them
 arrive in later prompts.
@@ -115,8 +115,10 @@ arrive in later prompts.
    - **Standard** (every other tenant table, including `tenant_invitations` and `channel_credentials`): `FOR ALL USING (...) WITH CHECK (...)`, which blocks reading,
      writing, and moving a row into another tenant.
    - **Read-only for the app** (`subscriptions`, `invoices`, `inventory_claims`): SELECT policy
-     only. Billing rows are written by the platform (owner role / payment webhooks);
-     inventory claims are written only by triggers.
+     only. Billing rows are written by the `bloomstone_platform` role (`PLATFORM_DATABASE_URL`:
+     billing actions, payment webhooks, super-admin); inventory claims are written only by triggers.
+   - **Platform only** (`billing_checkouts`, `payment_events`, `platform_admins`): the app role
+     has no privileges at all (migration 0010).
    - **Global catalogues** (`plans`, `channels`): readable by everyone, writable by no app request.
    - `tenants`, `users`, `audit_logs`: see [ADR 0002](adr/0002-tenancy-and-rls.md).
    - `webhook_events` rows with `tenant_id` NULL (not yet matched to a tenant) are invisible to the app.
@@ -146,6 +148,7 @@ arrive in later prompts.
 | External booking id unique                 | Per channel account; per channel when entered manually without an account                                                                                                                                                   |
 | Account matches channel                    | Composite FK `(tenant_id, channel_account_id, channel_key)` → `channel_accounts`                                                                                                                                            |
 | One live subscription per tenant           | Partial unique index on `status in ('trialing','active','past_due')`                                                                                                                                                        |
+| Plan limits (properties, units, users)     | Trigger `app_enforce_plan_limits` on `properties`, `units`, `tenant_memberships` with a per-tenant advisory lock; raises SQLSTATE `BSL01` (migration 0010)                                                                  |
 | One default rate plan per unit             | Partial unique index                                                                                                                                                                                                        |
 | One checkout clean per booking             | Partial unique index on `housekeeping_tasks`; created and kept in step by trigger `app_booking_checkout_clean` on `bookings` (migration 0009); a checkout clean must have a booking                                         |
 | Idempotent webhooks / jobs / notifications | Unique `(channel_account_id, event_id)` on webhook events (or `(provider, event_id)` before an account is known), `(tenant_id, idempotency_key)` on sync jobs, `(tenant_id, user_id, channel, dedupe_key)` on notifications |

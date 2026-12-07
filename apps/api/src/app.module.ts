@@ -9,6 +9,7 @@ import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
 import { loggerParams } from './common/logging/logging.js';
 import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
+import { BillingModule } from './billing/billing.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
 import { DatabaseModule } from './db/database.module.js';
@@ -17,6 +18,8 @@ import { MarketModule } from './market/market.module.js';
 import { ChannelsModule } from './channels/channels.module.js';
 import { FinanceModule } from './finance/finance.module.js';
 import { OperationsModule } from './operations/operations.module.js';
+import { PlatformDbModule } from './platform/platform-db.module.js';
+import { PlatformModule } from './platform/platform.module.js';
 import { PricingModule } from './pricing/pricing.module.js';
 import { HealthController } from './health/health.controller.js';
 import { EmailModule } from './email/email.module.js';
@@ -40,6 +43,7 @@ export class AppModule {
         ConfigModule.register(env),
         LoggerModule.forRoot(loggerParams(env)),
         DatabaseModule,
+        PlatformDbModule,
         ThrottlerModule.forRoot({
           throttlers: [{ name: 'default', ...API_RATE_LIMIT }],
           skipIf: () => !env.RATE_LIMIT_ENABLED,
@@ -56,6 +60,8 @@ export class AppModule {
         ChannelsModule,
         FinanceModule,
         OperationsModule,
+        BillingModule,
+        PlatformModule,
       ],
       controllers: [HealthController],
       providers: [
