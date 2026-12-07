@@ -46,8 +46,19 @@ export async function seedPlatform(tx: Transaction): Promise<void> {
     .onConflictDoNothing({ target: plans.code });
   await tx
     .insert(channels)
-    .values(CHANNEL_SEED.map((c) => ({ ...c, capabilities: { ...c.capabilities } })))
-    .onConflictDoNothing({ target: channels.key });
+    .values(CHANNEL_SEED)
+    // The catalogue follows the code: re-seeding updates names, status and capabilities.
+    .onConflictDoUpdate({
+      target: channels.key,
+      set: {
+        name: sql`excluded.name`,
+        kind: sql`excluded.kind`,
+        integrationStatus: sql`excluded.integration_status`,
+        capabilities: sql`excluded.capabilities`,
+        sortOrder: sql`excluded.sort_order`,
+        updatedAt: sql`now()`,
+      },
+    });
 }
 
 /**

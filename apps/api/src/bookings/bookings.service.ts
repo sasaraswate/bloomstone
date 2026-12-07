@@ -205,8 +205,8 @@ export class BookingsService {
     }
   }
 
-  private async checkChannel(tx: Transaction, key: string) {
-    if (NOT_FOR_BOOKINGS[key]) {
+  private async checkChannel(tx: Transaction, key: string, allowMock = false) {
+    if (NOT_FOR_BOOKINGS[key] && !(allowMock && key === 'mock')) {
       throw new ApiError('VALIDATION_FAILED', NOT_FOR_BOOKINGS[key], [
         { path: 'channelKey', message: NOT_FOR_BOOKINGS[key] },
       ]);
@@ -691,6 +691,8 @@ export class BookingsService {
   importExternal(
     actor: Actor,
     input: CreateBookingInput & { externalBookingId: string; channelAccountId?: string | null },
+    /** allowMock: only the mock connector's sync jobs (development and tests) pass this. */
+    opts: { allowMock?: boolean } = {},
   ) {
     return this.run(actor, async (tx) => {
       const account = input.channelAccountId ?? null;
@@ -703,7 +705,7 @@ export class BookingsService {
       );
       if (dup) return { created: false, booking: await this.view(tx, actor, dup.bookingId) };
       const { unit, property } = await this.bookableUnit(tx, actor, input.unitId, true);
-      await this.checkChannel(tx, input.channelKey);
+      await this.checkChannel(tx, input.channelKey, opts.allowMock);
       const nights = nightsBetween(input.checkIn, input.checkOut);
       let financials;
       try {

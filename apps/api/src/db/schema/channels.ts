@@ -62,6 +62,8 @@ export const channelAccounts = pgTable(
     // and never an OTA password (ADR 0005).
     credentialRef: text('credential_ref'),
     lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+    lastCheckedAt: timestamp('last_checked_at', { withTimezone: true }),
+    lastError: text('last_error'),
     ...timestamps,
   },
   (t) => [
@@ -69,6 +71,43 @@ export const channelAccounts = pgTable(
     // Lets booking channel refs prove the account belongs to the channel they name.
     unique('channel_accounts_tenant_id_channel_key').on(t.tenantId, t.id, t.channelKey),
     index('channel_accounts_tenant_channel_idx').on(t.tenantId, t.channelKey),
+  ],
+);
+
+export const channelCredentialKind = pgEnum('channel_credential_kind', [
+  'api_key',
+  'access_token',
+  'webhook_secret',
+]);
+
+/**
+ * Secrets for a channel account, encrypted with SecretBox (AES-256-GCM) bound to
+ * "<tenant>:channel:<account>:<kind>". `channel_accounts.credential_ref` names the row
+ * ("chcred:<id>"); the value never leaves the server. There is deliberately no kind for
+ * passwords: OTA passwords are never requested or stored (ADR 0005).
+ */
+export const channelCredentials = pgTable(
+  'channel_credentials',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    channelAccountId: uuid('channel_account_id').notNull(),
+    kind: channelCredentialKind('kind').notNull(),
+    // field key the adapter asked for, e.g. "apiKey"
+    fieldKey: text('field_key').notNull(),
+    encryptedValue: text('encrypted_value').notNull(),
+    // last 4 characters, for "ends in …" display; null for webhook secrets
+    hint: text('hint'),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({
+      name: 'channel_credentials_account_fk',
+      columns: [t.tenantId, t.channelAccountId],
+      foreignColumns: [channelAccounts.tenantId, channelAccounts.id],
+    }).onDelete('cascade'),
+    unique('channel_credentials_account_field_key').on(t.channelAccountId, t.fieldKey),
+    check('channel_credentials_value_encrypted', sql`${t.encryptedValue} like 'v1.%'`),
   ],
 );
 
@@ -139,8 +178,9 @@ export const syncJobStatus = pgEnum('sync_job_status', [
 ]);
 
 /**
- * User-visible record of sync work (the queue itself lives in pg-boss tables). Either a
- * channel account or a calendar feed may be the subject; both are optional.
+ * Channel sync queue and its user-visible record (Prompt 11). Jobs are claimed by
+ * app_claim_due_sync_jobs (SKIP LOCKED + lease), retried with backoff until max_attempts,
+ * then 'dead'. idempotency_key de-duplicates repeated requests and webhook deliveries.
  */
 export const syncJobs = pgTable(
   'sync_jobs',
@@ -159,6 +199,10 @@ export const syncJobs = pgTable(
     finishedAt: timestamp('finished_at', { withTimezone: true }),
     lastError: text('last_error'),
     payload: jsonb('payload'),
+    result: jsonb('result'),
+    // who asked: 'user' (button), 'webhook', 'schedule', 'system'
+    trigger: text('trigger').notNull().default('user'),
+    requestedBy: uuid('requested_by'),
     ...timestamps,
   },
   (t) => [
@@ -170,6 +214,7 @@ export const syncJobs = pgTable(
     unique('sync_jobs_tenant_id_id_key').on(t.tenantId, t.id),
     unique('sync_jobs_idempotency_key').on(t.tenantId, t.idempotencyKey),
     index('sync_jobs_status_idx').on(t.status, t.runAfter),
+    index('sync_jobs_account_idx').on(t.tenantId, t.channelAccountId, t.createdAt),
     check('sync_jobs_attempts', sql`${t.attempts} >= 0 and ${t.maxAttempts} >= 1`),
   ],
 );
@@ -214,6 +259,7 @@ export const webhookEvents = pgTable(
   {
     id: id(),
     tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'restrict' }),
+    channelAccountId: uuid('channel_account_id'),
     provider: text('provider').notNull(),
     eventId: text('event_id').notNull(),
     eventType: text('event_type').notNull(),
@@ -225,7 +271,19 @@ export const webhookEvents = pgTable(
     processedAt: timestamp('processed_at', { withTimezone: true }),
   },
   (t) => [
-    unique('webhook_events_provider_event_key').on(t.provider, t.eventId),
+    // Platform webhooks (payments): unique per provider. Channel webhooks: unique per
+    // account, because two workspaces' accounts on the same OTA can see the same event id.
+    uniqueIndex('webhook_events_provider_event_key')
+      .on(t.provider, t.eventId)
+      .where(sql`${t.channelAccountId} is null`),
+    uniqueIndex('webhook_events_account_event_key')
+      .on(t.channelAccountId, t.eventId)
+      .where(sql`${t.channelAccountId} is not null`),
+    foreignKey({
+      name: 'webhook_events_account_fk',
+      columns: [t.tenantId, t.channelAccountId],
+      foreignColumns: [channelAccounts.tenantId, channelAccounts.id],
+    }).onDelete('cascade'),
     index('webhook_events_status_idx').on(t.status, t.receivedAt),
   ],
 );

@@ -105,6 +105,15 @@ describe('loadEnv production and logging rules', () => {
     );
   });
 
+  it('channels: mock connector on outside production, refused in production', () => {
+    expect(loadEnv({})).toMatchObject({ CHANNEL_SYNC_ENABLED: true, CHANNEL_MOCK_ENABLED: true });
+    expect(loadEnv({ CHANNEL_MOCK_ENABLED: 'false' }).CHANNEL_MOCK_ENABLED).toBe(false);
+    expect(loadEnv(PROD).CHANNEL_MOCK_ENABLED).toBe(false);
+    expect(() => loadEnv({ ...PROD, CHANNEL_MOCK_ENABLED: 'true' })).toThrow(
+      /CHANNEL_MOCK_ENABLED/,
+    );
+  });
+
   it('defaults to no trusted proxies, rate limiting on and a 30-day trial', () => {
     const env = loadEnv({});
     expect([env.TRUST_PROXY, env.RATE_LIMIT_ENABLED, env.TRIAL_DAYS]).toEqual([0, true, 30]);

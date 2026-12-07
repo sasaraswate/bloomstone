@@ -39,7 +39,14 @@ function StatusRow({ label, state }: { label: string; state: ServiceState }) {
 }
 
 /** Sections that are working (the rest are placeholders until their milestone). */
-const BUILT = new Set(['/properties', '/bookings', '/calendar', '/pricing', '/settings']);
+const BUILT = new Set([
+  '/properties',
+  '/bookings',
+  '/calendar',
+  '/channels',
+  '/pricing',
+  '/settings',
+]);
 
 function Stat({
   label,

@@ -4,6 +4,8 @@
  * Rates are placeholders, not recommendations.
  */
 
+import { ADAPTERS } from '../channels/registry.js';
+
 export const PLAN_SEED = [
   // Initial examples from playbook Prompt 13; prices undecided (PRD D-08) so left null.
   { code: 'starter', name: 'Starter', maxProperties: 5, maxUsers: 3, sortOrder: 1 },
@@ -11,103 +13,30 @@ export const PLAN_SEED = [
   { code: 'business', name: 'Business', maxProperties: 75, maxUsers: 30, sortOrder: 3 },
 ] as const;
 
-const NONE = {
-  importReservations: false,
-  receiveWebhooks: false,
-  readAvailability: false,
-  writeAvailability: false,
-  readRates: false,
-  writeRates: false,
-  readRestrictions: false,
-  writeRestrictions: false,
-  messaging: false,
+const SORT_ORDER: Record<string, number> = {
+  direct: 1,
+  manual: 2,
+  ical: 3,
+  airbnb: 10,
+  booking_com: 11,
+  agoda: 12,
+  makemytrip: 13,
+  expedia: 14,
+  mock: 99,
 };
 
-/** Channel registry. OTA rows declare NO capabilities until a provider approves access. */
-export const CHANNEL_SEED = [
-  {
-    key: 'direct',
-    name: 'Direct',
-    kind: 'direct',
-    integrationStatus: 'available',
-    capabilities: NONE,
-    sortOrder: 1,
-  },
-  {
-    key: 'manual',
-    name: 'Manual entry',
-    kind: 'manual',
-    integrationStatus: 'available',
-    capabilities: NONE,
-    sortOrder: 2,
-  },
-  {
-    key: 'ical',
-    name: 'iCal (calendar-only)',
-    kind: 'ical',
-    integrationStatus: 'calendar_only',
-    capabilities: { ...NONE, readAvailability: true, writeAvailability: true },
-    sortOrder: 3,
-  },
-  {
-    key: 'mock',
-    name: 'Mock connector (development only)',
-    kind: 'mock',
-    integrationStatus: 'dev_only',
-    capabilities: {
-      ...NONE,
-      importReservations: true,
-      receiveWebhooks: true,
-      readAvailability: true,
-      writeAvailability: true,
-      readRates: true,
-      writeRates: true,
-      readRestrictions: true,
-      writeRestrictions: true,
-    },
-    sortOrder: 99,
-  },
-  {
-    key: 'airbnb',
-    name: 'Airbnb',
-    kind: 'ota_api',
-    integrationStatus: 'awaiting_partner_approval',
-    capabilities: NONE,
-    sortOrder: 10,
-  },
-  {
-    key: 'booking_com',
-    name: 'Booking.com',
-    kind: 'ota_api',
-    integrationStatus: 'awaiting_partner_approval',
-    capabilities: NONE,
-    sortOrder: 11,
-  },
-  {
-    key: 'agoda',
-    name: 'Agoda',
-    kind: 'ota_api',
-    integrationStatus: 'awaiting_partner_approval',
-    capabilities: NONE,
-    sortOrder: 12,
-  },
-  {
-    key: 'makemytrip',
-    name: 'MakeMyTrip',
-    kind: 'ota_api',
-    integrationStatus: 'awaiting_partner_approval',
-    capabilities: NONE,
-    sortOrder: 13,
-  },
-  {
-    key: 'expedia',
-    name: 'Expedia',
-    kind: 'ota_api',
-    integrationStatus: 'awaiting_partner_approval',
-    capabilities: NONE,
-    sortOrder: 14,
-  },
-] as const;
+/**
+ * Channel registry rows, generated from the adapter registry (the source of truth for
+ * capabilities). OTA rows declare NO capabilities until a provider approves access.
+ */
+export const CHANNEL_SEED = ADAPTERS.map((a) => ({
+  key: a.key,
+  name: a.name,
+  kind: a.kind,
+  integrationStatus: a.status,
+  capabilities: { ...a.capabilities },
+  sortOrder: SORT_ORDER[a.key] ?? 50,
+}));
 
 export const AMENITY_SEED = [
   { key: 'wifi', label: 'Wi-Fi', category: 'connectivity' },

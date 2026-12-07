@@ -4,12 +4,14 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 10 complete (market intelligence).** Sign-up, workspaces, team and
+> **Status: playbook Prompt 11 complete (channel connector framework).** Sign-up, workspaces, team and
 > roles, property/unit management, email over SMTP, manual bookings with lifecycle,
 > payments and history, a central calendar with blocks and concurrency-tested
-> double-booking prevention, iCal calendar sync (dates only) with other sites, and
+> double-booking prevention, iCal calendar sync (dates only) with other sites,
 > rule-based pricing recommendations with previewed approvals, overrides and price history,
-> and competitor rates (manual or CSV, previewed) compared with your prices.
+> competitor rates (manual or CSV, previewed) compared with your prices, and a channel
+> connector framework (capability matrix, sync queue with retries, signed webhooks, listing
+> mapping) tested with a mock connector.
 > No OTA is connected and no live market data source is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
@@ -23,6 +25,7 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | [docs/BOOKINGS.md](docs/BOOKINGS.md)                   | Reservations: lifecycle, money rules, double-booking prevention, API               |
 | [docs/CALENDAR.md](docs/CALENDAR.md)                   | Calendar, date semantics, availability and double-booking prevention               |
 | [docs/ICAL.md](docs/ICAL.md)                           | iCal calendar sync: import, export, security, limits                               |
+| [docs/CHANNELS.md](docs/CHANNELS.md)                   | Channel connectors: capability matrix, sync queue, webhooks, OTA requirements      |
 | [docs/PRICING.md](docs/PRICING.md)                     | Dynamic pricing: modes, formula, rule precedence, overrides, API                   |
 | [docs/MARKET.md](docs/MARKET.md)                       | Competitor rates: CSV format, staleness, comparison, provider contract             |
 | [docs/EMAIL.md](docs/EMAIL.md)                         | Sending email over SMTP (Gmail and others), setup, security, test status           |
@@ -31,20 +34,21 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 
 ## Build progress (Claude Build Prompt Playbook)
 
-| Prompt | Milestone                              | Status                                                                                |
-| ------ | -------------------------------------- | ------------------------------------------------------------------------------------- |
-| 0      | Project rules                          | Done                                                                                  |
-| 1      | Product requirements and architecture  | Done, pending founder review                                                          |
-| 2      | Repository and app skeleton            | Done                                                                                  |
-| 3      | Database schema and tenant isolation   | Done: 44 tables, RLS on all tenant tables, double-booking constraint, pilot demo seed |
-| 4      | Authentication, roles and onboarding   | Done: Better Auth, 5 roles, invitations, workspace switcher, rate limits              |
-| 5      | Property and unit management           | Done: CRUD/archive, guided setup, CSV import/export, photos (placeholders), counts    |
-| 6      | Reservations                           | Done: manual bookings, lifecycle, money in paise, payments, demo bookings             |
-| 7      | Calendar and double-booking prevention | Done: month/week/day calendar, blocks, availability API, concurrency-tested           |
-| 8      | iCal sync                              | Done: import/export feeds, scheduled sync, conflicts, dates only                      |
-| 9      | Dynamic pricing                        | Done: deterministic rules engine, heatmap, previewed approvals, overrides, history    |
-| 10     | Market intelligence                    | Done: competitor listings, manual/CSV rates with preview, comparison, stale marking   |
-| 11–16  | Channel adapters → commercial beta     | Not started                                                                           |
+| Prompt | Milestone                               | Status                                                                                 |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------------- |
+| 0      | Project rules                           | Done                                                                                   |
+| 1      | Product requirements and architecture   | Done, pending founder review                                                           |
+| 2      | Repository and app skeleton             | Done                                                                                   |
+| 3      | Database schema and tenant isolation    | Done: 44 tables, RLS on all tenant tables, double-booking constraint, pilot demo seed  |
+| 4      | Authentication, roles and onboarding    | Done: Better Auth, 5 roles, invitations, workspace switcher, rate limits               |
+| 5      | Property and unit management            | Done: CRUD/archive, guided setup, CSV import/export, photos (placeholders), counts     |
+| 6      | Reservations                            | Done: manual bookings, lifecycle, money in paise, payments, demo bookings              |
+| 7      | Calendar and double-booking prevention  | Done: month/week/day calendar, blocks, availability API, concurrency-tested            |
+| 8      | iCal sync                               | Done: import/export feeds, scheduled sync, conflicts, dates only                       |
+| 9      | Dynamic pricing                         | Done: deterministic rules engine, heatmap, previewed approvals, overrides, history     |
+| 10     | Market intelligence                     | Done: competitor listings, manual/CSV rates with preview, comparison, stale marking    |
+| 11     | Channel adapter framework               | Done: registry, capability matrix, queue with retries, signed webhooks, mock connector |
+| 12–16  | Finance and reporting → commercial beta | Not started                                                                            |
 
 ## Architecture
 

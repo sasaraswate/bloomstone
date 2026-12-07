@@ -55,6 +55,15 @@ Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
 - OTA channels (Airbnb, Booking.com, Agoda, MakeMyTrip, Expedia) are listed as
   `awaiting_partner_approval` with every capability off. Only `direct`, `manual`, `ical`
   (calendar-only) and a dev-only `mock` channel are usable.
+- **Channel connectors (Prompt 11)** ([CHANNELS.md](CHANNELS.md)): the framework (connections,
+  encrypted credentials, listing mapping, sync queue, webhooks) is tested only with the
+  **mock connector**; it has never talked to a real OTA. Mock writes are kept in memory and
+  lost on restart. Reservation **modifications** from a channel are logged for a person to
+  apply, not applied. Imported reservations that overlap an existing booking are refused and
+  logged, not merged. Pushes cover the next 180 nights and are started by hand (no automatic
+  push after a booking or price change yet). Guest messaging exists in the contract only;
+  there is no messaging screen. The queue runs inside the API process; sync logs and webhook
+  events are not purged yet (90-day retention is designed).
 - **iCal sync is calendar-only** ([ICAL.md](ICAL.md)): it is tested with local fixture files
   only; **no live Airbnb/Booking.com/other feed has been connected yet**. Sites read each
   other's calendars on their own schedule, so overlapping bookings inside that gap are flagged,
