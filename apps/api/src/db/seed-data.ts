@@ -525,3 +525,128 @@ export const DEMO_COMPETITORS: {
     capturedDaysAgo: 10,
   },
 ];
+
+/**
+ * Demo expenses (playbook Prompt 12): fictional, editable examples for the demo properties so
+ * reports show operating profit. Dates are days relative to today; amounts are placeholders,
+ * not real Bloomstone Stays costs.
+ */
+export interface DemoExpenseSeed {
+  propertyCode: string;
+  unitCode?: string;
+  category:
+    | 'rent'
+    | 'utilities'
+    | 'cleaning'
+    | 'toiletries'
+    | 'marketing'
+    | 'maintenance'
+    | 'commissions'
+    | 'other';
+  amount: string;
+  dayOffset: number;
+  vendor: string;
+  notes: string;
+}
+
+export const DEMO_EXPENSE_SEED: DemoExpenseSeed[] = [
+  {
+    propertyCode: 'DEMO-DAPOLI',
+    category: 'rent',
+    amount: '45000.00',
+    dayOffset: -30,
+    vendor: 'Demo landlord',
+    notes: 'Demo: monthly lease',
+  },
+  {
+    propertyCode: 'DEMO-DAPOLI',
+    category: 'rent',
+    amount: '45000.00',
+    dayOffset: 0,
+    vendor: 'Demo landlord',
+    notes: 'Demo: monthly lease',
+  },
+  {
+    propertyCode: 'DEMO-DAPOLI',
+    category: 'utilities',
+    amount: '6200.00',
+    dayOffset: -20,
+    vendor: 'Demo electricity board',
+    notes: 'Demo: electricity',
+  },
+  {
+    propertyCode: 'DEMO-DAPOLI',
+    category: 'cleaning',
+    amount: '1500.00',
+    dayOffset: -7,
+    vendor: 'Demo cleaning crew',
+    unitCode: 'D-101',
+    notes: 'Demo: checkout cleans',
+  },
+  {
+    propertyCode: 'DEMO-DAPOLI',
+    category: 'toiletries',
+    amount: '2350.50',
+    dayOffset: -12,
+    vendor: 'Demo wholesaler',
+    notes: 'Demo: soaps, shampoo, tissue',
+  },
+  {
+    propertyCode: 'DEMO-DAPOLI',
+    category: 'maintenance',
+    amount: '3800.00',
+    dayOffset: -4,
+    vendor: 'Demo plumber',
+    unitCode: 'D-103',
+    notes: 'Demo: geyser repair',
+  },
+  {
+    propertyCode: 'DEMO-GOA',
+    category: 'rent',
+    amount: '60000.00',
+    dayOffset: -30,
+    vendor: 'Demo landlord',
+    notes: 'Demo: monthly lease',
+  },
+  {
+    propertyCode: 'DEMO-GOA',
+    category: 'rent',
+    amount: '60000.00',
+    dayOffset: 0,
+    vendor: 'Demo landlord',
+    notes: 'Demo: monthly lease',
+  },
+  {
+    propertyCode: 'DEMO-GOA',
+    category: 'utilities',
+    amount: '8400.00',
+    dayOffset: -18,
+    vendor: 'Demo electricity board',
+    notes: 'Demo: electricity and water',
+  },
+  {
+    propertyCode: 'DEMO-GOA',
+    category: 'marketing',
+    amount: '5000.00',
+    dayOffset: -10,
+    vendor: 'Demo photographer',
+    notes: 'Demo: listing photos',
+  },
+  {
+    propertyCode: 'DEMO-GOA',
+    category: 'cleaning',
+    amount: '2000.00',
+    dayOffset: -3,
+    vendor: 'Demo cleaning crew',
+    unitCode: 'G-101',
+    notes: 'Demo: deep clean',
+  },
+  {
+    propertyCode: 'DEMO-GOA',
+    category: 'commissions',
+    amount: '1200.00',
+    dayOffset: -9,
+    vendor: 'Demo travel agent',
+    notes: 'Demo: agent referral (not OTA commission)',
+  },
+];

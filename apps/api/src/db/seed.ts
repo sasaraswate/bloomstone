@@ -17,6 +17,7 @@ import {
 } from './schema/index.js';
 import { insertDemoBookings } from '../bookings/demo-bookings.js';
 import { todayIn } from '../bookings/dates.js';
+import { insertDemoExpenses } from '../finance/demo-expenses.js';
 import { insertDemoPricing } from '../pricing/demo-pricing.js';
 import { createUnitDefaults, ensureAmenityCatalogue } from './inventory-defaults.js';
 import { CHANNEL_SEED, PLAN_SEED, PROPERTY_SEED } from './seed-data.js';
@@ -36,6 +37,7 @@ export interface SeedResult {
   bookingCount: number;
   demoBookingsCreated: number;
   demoPricingRulesCreated: number;
+  demoExpensesCreated: number;
 }
 
 /** Global catalogues (plans, channel registry). Idempotent: inserts missing rows only. */
@@ -179,6 +181,8 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
       const demo = await insertDemoBookings(tx, tenantId, null);
       // Demo pricing rules and fictional competitor rates (skipped when already present).
       const pricing = await insertDemoPricing(tx, tenantId, todayIn('Asia/Kolkata'));
+      // Demo expenses so reports show operating profit (skipped when already present).
+      const expensesSeed = await insertDemoExpenses(tx, tenantId, null);
 
       if (newMembership.length > 0) {
         await tx.insert(auditLogs).values({
@@ -208,6 +212,7 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
         bookingCount: counts!.bookingCount,
         demoBookingsCreated: demo.created.length,
         demoPricingRulesCreated: pricing.rulesCreated,
+        demoExpensesCreated: expensesSeed.created,
       };
     });
   } finally {

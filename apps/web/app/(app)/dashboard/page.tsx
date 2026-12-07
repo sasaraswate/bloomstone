@@ -43,8 +43,10 @@ const BUILT = new Set([
   '/properties',
   '/bookings',
   '/calendar',
+  '/housekeeping',
   '/channels',
   '/pricing',
+  '/reports',
   '/settings',
 ]);
 
