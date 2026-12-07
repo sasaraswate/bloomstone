@@ -214,14 +214,14 @@ interface ChannelAdapter {
 
 ### 4.6 Background jobs (pg-boss)
 
-| Job                               | Trigger                                     | Idempotency key                      |
-| --------------------------------- | ------------------------------------------- | ------------------------------------ |
-| `ical.import`                     | schedule per feed (default 30 min) / manual | feed id + scheduled slot             |
-| `outbox.dispatch`                 | new outbox rows                             | outbox event id                      |
-| `housekeeping.ensureCheckoutTask` | booking confirmed/changed/cancelled         | booking id                           |
-| `pricing.recalculate`             | rule change, nightly, occupancy change      | unit id + date range + rules version |
-| `notifications.send`              | domain events                               | event id + recipient + channel       |
-| `billing.webhook.process`         | Razorpay webhook                            | provider event id                    |
+| Job                                                                                          | Trigger                                     | Idempotency key                      |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------ |
+| `ical.import`                                                                                | schedule per feed (default 30 min) / manual | feed id + scheduled slot             |
+| `outbox.dispatch`                                                                            | new outbox rows                             | outbox event id                      |
+| `housekeeping.ensureCheckoutTask`                                                            | booking confirmed/changed/cancelled         | booking id                           |
+| `pricing.recalculate` (not needed yet: recommendations are computed on request, decision 47) | rule change, nightly, occupancy change      | unit id + date range + rules version |
+| `notifications.send`                                                                         | domain events                               | event id + recipient + channel       |
+| `billing.webhook.process`                                                                    | Razorpay webhook                            | provider event id                    |
 
 Failed jobs retry with exponential backoff, then move to a dead-letter state shown in the UI.
 

@@ -414,3 +414,138 @@ export const DEMO_BOOKING_SEED: DemoBookingSeed[] = [
     payments: [{ percent: 30, method: 'upi', dayOffset: -2 }],
   },
 ];
+
+/**
+ * Demo pricing rules (editable workspace data, loaded with "Load demo pricing" or the seed).
+ * Event dates are relative to the day they are loaded. Values are illustrative, not advice.
+ */
+export interface DemoPricingRuleSeed {
+  key: string;
+  name: string;
+  ruleType:
+    | 'weekday_weekend'
+    | 'season'
+    | 'date_range'
+    | 'event'
+    | 'occupancy'
+    | 'lead_time'
+    | 'competitor'
+    | 'min_stay'
+    | 'gap_night';
+  priority: number;
+  adjustmentType: 'percent' | 'fixed' | 'set_price' | 'restriction';
+  adjustmentValue: string | null;
+  conditions: Record<string, unknown>;
+  /** For events/date ranges: nights relative to the load date, inclusive. */
+  relativeDates?: [number, number];
+}
+
+export const DEMO_PRICING_RULES: DemoPricingRuleSeed[] = [
+  {
+    key: 'weekend',
+    name: 'Weekend nights (Fri, Sat)',
+    ruleType: 'weekday_weekend',
+    priority: 100,
+    adjustmentType: 'percent',
+    adjustmentValue: '20',
+    conditions: { weekdays: [5, 6] },
+  },
+  {
+    key: 'peak',
+    name: 'Peak season (15 Dec – 5 Jan)',
+    ruleType: 'season',
+    priority: 100,
+    adjustmentType: 'percent',
+    adjustmentValue: '30',
+    conditions: { from: '12-15', to: '01-05' },
+  },
+  {
+    key: 'monsoon',
+    name: 'Monsoon (15 Jun – 15 Sep)',
+    ruleType: 'season',
+    priority: 100,
+    adjustmentType: 'percent',
+    adjustmentValue: '-20',
+    conditions: { from: '06-15', to: '09-15' },
+  },
+  {
+    key: 'event',
+    name: 'Local festival (demo)',
+    ruleType: 'event',
+    priority: 100,
+    adjustmentType: 'percent',
+    adjustmentValue: '25',
+    conditions: {},
+    relativeDates: [24, 26],
+  },
+  {
+    key: 'occ-low',
+    name: 'Low occupancy (0–30%)',
+    ruleType: 'occupancy',
+    priority: 100,
+    adjustmentType: 'percent',
+    adjustmentValue: '-10',
+    conditions: { minPercent: 0, maxPercent: 30 },
+  },
+  {
+    key: 'occ-high',
+    name: 'High occupancy (70–100%)',
+    ruleType: 'occupancy',
+    priority: 100,
+    adjustmentType: 'percent',
+    adjustmentValue: '15',
+    conditions: { minPercent: 70, maxPercent: 100 },
+  },
+  {
+    key: 'last-minute',
+    name: 'Last minute (0–3 days ahead)',
+    ruleType: 'lead_time',
+    priority: 100,
+    adjustmentType: 'percent',
+    adjustmentValue: '-10',
+    conditions: { maxDays: 3 },
+  },
+  {
+    key: 'far-ahead',
+    name: 'Far ahead (60+ days)',
+    ruleType: 'lead_time',
+    priority: 100,
+    adjustmentType: 'percent',
+    adjustmentValue: '5',
+    conditions: { minDays: 60 },
+  },
+  {
+    key: 'market',
+    name: 'Follow imported competitor rates',
+    ruleType: 'competitor',
+    priority: 100,
+    adjustmentType: 'percent',
+    adjustmentValue: '15',
+    conditions: { weightPercent: 50, offsetPercent: -5, maxAgeDays: 7 },
+  },
+  {
+    key: 'min-weekend',
+    name: 'Weekend minimum stay',
+    ruleType: 'min_stay',
+    priority: 100,
+    adjustmentType: 'restriction',
+    adjustmentValue: null,
+    conditions: { minNights: 2, weekdays: [5, 6] },
+  },
+  {
+    key: 'gap',
+    name: 'Fill short gaps',
+    ruleType: 'gap_night',
+    priority: 100,
+    adjustmentType: 'restriction',
+    adjustmentValue: null,
+    conditions: { maxGapNights: 2 },
+  },
+];
+
+/** Demo competitor listings (fictional) with a rate pattern; city must match a demo property. */
+export const DEMO_COMPETITORS = [
+  { name: 'Seaside Homestay (demo)', city: 'Goa', baseRate: 3800, weekendUplift: 25 },
+  { name: 'Palm Grove Apartments (demo)', city: 'Goa', baseRate: 4600, weekendUplift: 15 },
+  { name: 'Baga Beach Studio (demo)', city: 'Goa', baseRate: 4200, weekendUplift: 20 },
+];

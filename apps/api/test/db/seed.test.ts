@@ -38,13 +38,21 @@ describe.skipIf(!dbConfigured)('demo seed', () => {
 
     const extras = await pool!.query(
       `select (select count(*)::int from rate_plans where tenant_id = $1 and is_default) as rate_plans,
-              (select count(*)::int from pricing_profiles where tenant_id = $1 and mode = 'manual') as profiles,
+              (select count(*)::int from pricing_profiles where tenant_id = $1 and mode = 'assisted' and use_competitor_rates) as profiles,
+              (select count(*)::int from pricing_rules where tenant_id = $1) as rules,
               (select count(*)::int from subscriptions where tenant_id = $1 and status = 'trialing') as subs,
               (select count(*)::int from tenant_memberships where tenant_id = $1 and role = 'owner') as owners,
               (select count(*)::int from audit_logs where tenant_id = $1 and action = 'tenant.seeded') as audits`,
       [first.tenant.id],
     );
-    expect(extras.rows[0]).toEqual({ rate_plans: 11, profiles: 11, subs: 1, owners: 1, audits: 1 });
+    expect(extras.rows[0]).toEqual({
+      rate_plans: 11,
+      profiles: 11,
+      rules: 11,
+      subs: 1,
+      owners: 1,
+      audits: 1,
+    });
   });
 
   it('does not overwrite data a user has edited', async () => {
