@@ -4,10 +4,12 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 8 complete (iCal sync).** Sign-up, workspaces, team and
+> **Status: playbook Prompt 9 complete (dynamic pricing).** Sign-up, workspaces, team and
 > roles, property/unit management, email over SMTP, manual bookings with lifecycle,
 > payments and history, a central calendar with blocks and concurrency-tested
-> double-booking prevention, and iCal calendar sync (dates only) with other sites. No OTA is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
+> double-booking prevention, iCal calendar sync (dates only) with other sites, and
+> rule-based pricing recommendations with previewed approvals, overrides and price history.
+> No OTA is connected and no live market data source is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
 
@@ -20,6 +22,7 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | [docs/BOOKINGS.md](docs/BOOKINGS.md)                   | Reservations: lifecycle, money rules, double-booking prevention, API               |
 | [docs/CALENDAR.md](docs/CALENDAR.md)                   | Calendar, date semantics, availability and double-booking prevention               |
 | [docs/ICAL.md](docs/ICAL.md)                           | iCal calendar sync: import, export, security, limits                               |
+| [docs/PRICING.md](docs/PRICING.md)                     | Dynamic pricing: modes, formula, rule precedence, overrides, API                   |
 | [docs/EMAIL.md](docs/EMAIL.md)                         | Sending email over SMTP (Gmail and others), setup, security, test status           |
 | [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
 | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |
@@ -36,7 +39,9 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | 5      | Property and unit management           | Done: CRUD/archive, guided setup, CSV import/export, photos (placeholders), counts    |
 | 6      | Reservations                           | Done: manual bookings, lifecycle, money in paise, payments, demo bookings             |
 | 7      | Calendar and double-booking prevention | Done: month/week/day calendar, blocks, availability API, concurrency-tested           |
-| 8–16   | iCal sync → commercial beta            | Not started                                                                           |
+| 8      | iCal sync                              | Done: import/export feeds, scheduled sync, conflicts, dates only                      |
+| 9      | Dynamic pricing                        | Done: deterministic rules engine, heatmap, previewed approvals, overrides, history    |
+| 10–16  | Market intelligence → commercial beta  | Not started                                                                           |
 
 ## Architecture
 

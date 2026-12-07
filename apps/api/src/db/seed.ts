@@ -16,6 +16,8 @@ import {
   users,
 } from './schema/index.js';
 import { insertDemoBookings } from '../bookings/demo-bookings.js';
+import { todayIn } from '../bookings/dates.js';
+import { insertDemoPricing } from '../pricing/demo-pricing.js';
 import { createUnitDefaults, ensureAmenityCatalogue } from './inventory-defaults.js';
 import { CHANNEL_SEED, PLAN_SEED, PROPERTY_SEED } from './seed-data.js';
 
@@ -33,6 +35,7 @@ export interface SeedResult {
   unitCount: number;
   bookingCount: number;
   demoBookingsCreated: number;
+  demoPricingRulesCreated: number;
 }
 
 /** Global catalogues (plans, channel registry). Idempotent: inserts missing rows only. */
@@ -163,6 +166,8 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
 
       // Demo reservations on the sample units (skipped when already present).
       const demo = await insertDemoBookings(tx, tenantId, null);
+      // Demo pricing rules and fictional competitor rates (skipped when already present).
+      const pricing = await insertDemoPricing(tx, tenantId, todayIn('Asia/Kolkata'));
 
       if (newMembership.length > 0) {
         await tx.insert(auditLogs).values({
@@ -191,6 +196,7 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
         unitCount: counts!.unitCount,
         bookingCount: counts!.bookingCount,
         demoBookingsCreated: demo.created.length,
+        demoPricingRulesCreated: pricing.rulesCreated,
       };
     });
   } finally {

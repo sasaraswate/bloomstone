@@ -121,6 +121,24 @@ export function BookingForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [quoteNote, setQuoteNote] = useState<string>();
+
+  /** Fill room revenue from the unit's nightly prices (Pricing), night by night. */
+  async function fillFromCalendar() {
+    setQuoteNote(undefined);
+    try {
+      const q = await api<{ total: string; averageNightly: string; warnings: string[] }>(
+        `/pricing/quote?unitId=${f.unitId}&checkIn=${f.checkIn}&checkOut=${f.checkOut}`,
+      );
+      setRoomTouched(true);
+      setF((prev) => ({ ...prev, nightly: q.averageNightly, roomRevenue: q.total }));
+      setQuoteNote(
+        [`Room revenue set from the price calendar (${nights} nights).`, ...q.warnings].join(' '),
+      );
+    } catch (e) {
+      setQuoteNote(errorMessage(e));
+    }
+  }
 
   const unit = units.find((u) => u.id === f.unitId) ?? (editing ? null : undefined);
   const currency = editing?.currency ?? unit?.currency ?? 'INR';
@@ -503,6 +521,26 @@ export function BookingForm({
               aria-invalid={invalid('financials.roomRevenue')}
             />
           </FormField>
+          {stayEditable ? (
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={fillFromCalendar}
+                  disabled={!f.unitId || nights <= 0}
+                >
+                  Use calendar prices
+                </Button>
+              </div>
+              {quoteNote ? (
+                <p className="text-xs text-muted-foreground" role="status">
+                  {quoteNote}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <FormField id="bk-cleaning" label="Cleaning fee" error={err('financials.cleaningFee')}>
             <Input
               id="bk-cleaning"

@@ -64,8 +64,16 @@ Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
   concurrent requests ([CALENDAR.md](CALENDAR.md)). iCal (`external`) blocks are recorded but
   do not reserve nights, so an iCal conflict is detected and flagged, not prevented.
 - Calendar: no drag-and-drop; at most 62 days and 200 units per view; minimum stay and
-  closed-to-arrival/departure rules are stored but not yet enforced (Prompt 9 pricing); there
-  is no screen yet to mark nights closed (data only).
+  closed-to-arrival/departure rules are stored but not yet enforced; there is no screen yet to
+  mark nights closed (data only).
+- **Pricing (Prompt 9):** minimum stays (rules, gap nights, by-hand) are shown on the price
+  calendar and as a warning in booking quotes but are **not enforced** when a booking is
+  created. Competitor rates come only from CSV import (no live market data provider is
+  connected) and are matched by city name only. Occupancy is per property, so a single-unit
+  property is always 0% or 100%. Automated mode is unavailable: no channel accepts rate
+  updates, so approved prices are used in Bloomstone only (bookings, quotes, exports).
+  Recommendations are recomputed on every view (fine at pilot scale, up to 186 nights per
+  request). The heatmap has no dark-mode palette yet (the app has no dark mode).
 - Retention/purge jobs for logs and guest-data anonymisation are designed
   ([DATABASE.md §5](DATABASE.md#5-deletion-soft-deletion-and-retention)) but not implemented.
 - Migration `0002` renames membership roles (staff/housekeeper → operations,
