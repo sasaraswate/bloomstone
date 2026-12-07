@@ -256,12 +256,14 @@ export async function populateTenant(db: Database, tenantId: string, userId: str
     currency: 'INR',
     expenseDate: '2027-01-13',
   });
+  // The booking's checkout clean is created by the database trigger (migration 0009); add a
+  // manual task as well so the table holds both kinds.
   await db.insert(s.housekeepingTasks).values({
     tenantId,
     unitId: unit.id,
     bookingId: booking.id,
-    taskType: 'checkout_clean',
-    dueDate: '2027-01-13',
+    taskType: 'deep_clean',
+    dueDate: '2027-01-14',
   });
 
   await db.insert(s.pricingProfiles).values({ tenantId, unitId: unit.id, currency: 'INR' });

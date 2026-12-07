@@ -10,6 +10,7 @@ export interface NavItem {
     | 'properties'
     | 'bookings'
     | 'calendar'
+    | 'housekeeping'
     | 'channels'
     | 'pricing'
     | 'reports'
@@ -46,6 +47,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'calendar',
     summary: 'Central availability calendar, blocks and conflict warnings.',
     prompt: 7,
+  },
+  {
+    label: 'Housekeeping',
+    href: '/housekeeping',
+    icon: 'housekeeping',
+    summary: 'Checkout cleans from bookings, manual tasks and maintenance requests.',
+    prompt: 12,
   },
   {
     label: 'Channels',

@@ -2,13 +2,12 @@
 
 Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
 
-## Current state (playbook Prompt 6)
+## Current state (playbook Prompt 12)
 
-- Working today: sign-up, sign-in, sign-out, password reset, workspace onboarding,
-  workspace switcher, business settings, team (roles, invitations, removal), and property
-  and unit management ([PROPERTIES.md](PROPERTIES.md)), reservations with payments and
-  history ([BOOKINGS.md](BOOKINGS.md)). Calendar, channels, pricing and reports are still
-  labelled placeholders.
+- Working today: sign-up and workspaces, team and roles, properties and units, bookings with
+  payments, the calendar, iCal sync (dates only), pricing recommendations, competitor rates,
+  the channel connector framework (mock connector only), reports, expenses, housekeeping
+  and maintenance.
 - **Bookings:** no OTA is connected, so OTA bookings are typed in by hand (with the OTA's
   booking ID, which prevents duplicates). No calendar view yet (Prompt 7). Minimum stay,
   closed-to-arrival and owner/maintenance blocks are not checked when booking yet (Prompt 7).
@@ -82,9 +81,22 @@ Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
   updates, so approved prices are used in Bloomstone only (bookings, quotes, exports).
   Recommendations are recomputed on every view (fine at pilot scale, up to 186 nights per
   request). The heatmap has no dark-mode palette yet (the app has no dark mode).
+- **Reports and expenses (Prompt 12)** ([REPORTS.md](REPORTS.md)): reports are computed
+  on request from bookings (fine at pilot scale, up to 800 days). Other currencies are left
+  out, never converted. Cancelled bookings earn nothing, because there are no cancellation
+  fees in the booking model yet; cash kept shows under cash received. A unit's past
+  active/inactive history is not kept, so a unit that is inactive today counts as
+  unavailable for every night of the period, and units count from the start of any period,
+  even before they were added. Expense receipts are a text reference only (no upload). There
+  are no recurring expenses, budgets or GST input-credit tracking, and no profit and loss in
+  accounting format: this is management reporting, not bookkeeping.
+- **Housekeeping (Prompt 12)** ([HOUSEKEEPING.md](HOUSEKEEPING.md)): no notifications to
+  cleaners yet (Prompt 13+), no checklists or photos, and no time-of-day due times (due
+  dates only). Maintenance requests do not block the unit by themselves; add a maintenance
+  block in the Calendar. Stays that ended more than a day before today get no checkout clean.
 - **Market intelligence (Prompt 10):** competitor rates come only from manual entry and CSV
-  import. **No market-data provider is connected**, so there is no occupancy, ADR or RevPAR
-  data anywhere. The provider contract exists, but no provider is implemented. Listings are
+  import. **No market-data provider is connected**, so there is no market (competitor) occupancy,
+  ADR or RevPAR; your own are in Reports. The provider contract exists, but no provider is implemented. Listings are
   matched to properties by exact city name, case-insensitive. There is no distance radius
   yet, even though latitude/longitude can be stored. Rates in another currency are left out,
   never converted. Bedrooms is the only comparability filter. Rates cannot be edited or

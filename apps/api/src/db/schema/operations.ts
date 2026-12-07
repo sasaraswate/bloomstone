@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   foreignKey,
@@ -42,6 +43,8 @@ export const expenses = pgTable(
     vendor: text('vendor'),
     notes: text('notes'),
     receiptRef: text('receipt_ref'),
+    /** Example rows from the demo seed or "Load sample expenses"; editable like any other. */
+    isDemo: boolean('is_demo').notNull().default(false),
     createdByUserId: uuid('created_by_user_id').references(() => users.id, {
       onDelete: 'restrict',
     }),
@@ -61,6 +64,7 @@ export const expenses = pgTable(
     index('expenses_tenant_date_idx').on(t.tenantId, t.expenseDate),
     index('expenses_property_idx').on(t.tenantId, t.propertyId, t.expenseDate),
     check('expenses_amount_positive', sql`${t.amount} > 0`),
+    check('expenses_vendor_length', sql`${t.vendor} is null or length(${t.vendor}) <= 120`),
   ],
 );
 
@@ -94,8 +98,16 @@ export const housekeepingTasks = pgTable(
       onDelete: 'restrict',
     }),
     notes: text('notes'),
+    startedAt: timestamp('started_at', { withTimezone: true }),
     completedAt: timestamp('completed_at', { withTimezone: true }),
     inspectedAt: timestamp('inspected_at', { withTimezone: true }),
+    inspectedByUserId: uuid('inspected_by_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
+    /** NULL for checkout cleans created automatically from a booking (database trigger). */
+    createdByUserId: uuid('created_by_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
     ...timestamps,
   },
   (t) => [
@@ -115,6 +127,10 @@ export const housekeepingTasks = pgTable(
       .where(sql`${t.taskType} = 'checkout_clean' and ${t.bookingId} is not null`),
     index('housekeeping_tasks_due_idx').on(t.tenantId, t.dueDate, t.status),
     index('housekeeping_tasks_assignee_idx').on(t.tenantId, t.assignedToUserId, t.status),
+    check(
+      'housekeeping_checkout_clean_booking',
+      sql`${t.taskType} <> 'checkout_clean' or ${t.bookingId} is not null`,
+    ),
   ],
 );
 

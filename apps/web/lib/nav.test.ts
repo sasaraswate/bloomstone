@@ -8,6 +8,7 @@ describe('navigation', () => {
       'Properties',
       'Bookings',
       'Calendar',
+      'Housekeeping',
       'Channels',
       'Pricing',
       'Reports',

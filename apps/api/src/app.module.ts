@@ -15,6 +15,8 @@ import { DatabaseModule } from './db/database.module.js';
 import { IcalModule } from './ical/ical.module.js';
 import { MarketModule } from './market/market.module.js';
 import { ChannelsModule } from './channels/channels.module.js';
+import { FinanceModule } from './finance/finance.module.js';
+import { OperationsModule } from './operations/operations.module.js';
 import { PricingModule } from './pricing/pricing.module.js';
 import { HealthController } from './health/health.controller.js';
 import { EmailModule } from './email/email.module.js';
@@ -52,6 +54,8 @@ export class AppModule {
         PricingModule,
         MarketModule,
         ChannelsModule,
+        FinanceModule,
+        OperationsModule,
       ],
       controllers: [HealthController],
       providers: [
