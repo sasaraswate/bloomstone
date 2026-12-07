@@ -16,11 +16,14 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { currency, id, money, tenantId, timestamps } from './common.js';
-import { tenants } from './tenancy.js';
+import { tenants, users } from './tenancy.js';
 
 /**
- * Plan catalogue: global (not tenant-owned), edited by super-admin through the owner role.
+ * Plan catalogue: global (not tenant-owned), edited by a super-admin through the platform role.
  * Prices are nullable until decided (PRD D-08). Limits are null = unlimited.
+ * `features` holds entitlements ({ "market_intelligence": true, ... }; see billing/entitlements.ts).
+ * `providerPlanIds` holds the payment provider's own plan ids, created in the provider's
+ * dashboard: { "razorpay": { "monthly": "plan_…", "annual": "plan_…" } }.
  */
 export const plans = pgTable(
   'plans',
@@ -36,6 +39,7 @@ export const plans = pgTable(
     monthlyPrice: money('monthly_price'),
     annualPrice: money('annual_price'),
     currency: currency().notNull().default('INR'),
+    providerPlanIds: jsonb('provider_plan_ids').notNull().default({}),
     isActive: boolean('is_active').notNull().default(true),
     sortOrder: integer('sort_order').notNull().default(0),
     ...timestamps,
@@ -81,6 +85,10 @@ export const subscriptions = pgTable(
     // Payment provider references only (e.g. Razorpay subscription id). Never card data.
     provider: text('provider'),
     providerSubscriptionId: text('provider_subscription_id'),
+    // Last status the provider reported (e.g. Razorpay "halted"), for support only.
+    providerStatus: text('provider_status'),
+    // Super-admin note (e.g. "pilot: complimentary until June").
+    notes: text('notes'),
     ...timestamps,
   },
   (t) => [
@@ -142,3 +150,82 @@ export const invoices = pgTable(
     ),
   ],
 );
+
+export const checkoutStatus = pgEnum('billing_checkout_status', [
+  'created',
+  'completed',
+  'cancelled',
+  'expired',
+]);
+
+/**
+ * A payment-provider checkout started by a workspace owner (e.g. a Razorpay subscription in
+ * "created" state with its hosted payment link). Nothing is charged here: the provider's
+ * signed webhook confirms payment and only then is the subscription changed.
+ */
+export const billingCheckouts = pgTable(
+  'billing_checkouts',
+  {
+    id: id(),
+    tenantId: tenantId().references(() => tenants.id, { onDelete: 'restrict' }),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => plans.id, { onDelete: 'restrict' }),
+    billingInterval: billingInterval('billing_interval').notNull(),
+    provider: text('provider').notNull(),
+    providerSubscriptionId: text('provider_subscription_id').notNull(),
+    checkoutUrl: text('checkout_url'),
+    status: checkoutStatus('status').notNull().default('created'),
+    createdByUserId: uuid('created_by_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex('billing_checkouts_provider_ref_key').on(t.provider, t.providerSubscriptionId),
+    index('billing_checkouts_tenant_idx').on(t.tenantId, t.createdAt),
+  ],
+);
+
+/**
+ * Every payment-provider webhook received, once. The unique (provider, event_id) index is
+ * what makes duplicate deliveries harmless. The payload is stored for support; providers
+ * never send card numbers to webhooks, and none are stored.
+ */
+export const paymentEvents = pgTable(
+  'payment_events',
+  {
+    id: id(),
+    provider: text('provider').notNull(),
+    eventId: text('event_id').notNull(),
+    eventType: text('event_type').notNull(),
+    tenantId: uuid('tenant_id').references(() => tenants.id, { onDelete: 'restrict' }),
+    providerSubscriptionId: text('provider_subscription_id'),
+    payload: jsonb('payload').notNull(),
+    outcome: text('outcome').notNull().default('received'),
+    error: text('error'),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp('processed_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('payment_events_provider_event_key').on(t.provider, t.eventId),
+    index('payment_events_tenant_idx').on(t.tenantId, t.receivedAt),
+    check(
+      'payment_events_outcome',
+      sql`${t.outcome} in ('received', 'applied', 'ignored', 'failed')`,
+    ),
+  ],
+);
+
+/**
+ * Super-admins: operators of the SaaS itself, not members of any workspace. Granted only from
+ * the command line (pnpm platform:admin), never through the API.
+ */
+export const platformAdmins = pgTable('platform_admins', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  note: text('note'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});

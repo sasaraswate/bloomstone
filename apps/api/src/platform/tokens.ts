@@ -1,0 +1,1 @@
+export const PLATFORM_DATABASE = Symbol('PLATFORM_DATABASE');

@@ -7,10 +7,35 @@
 import { ADAPTERS } from '../channels/registry.js';
 
 export const PLAN_SEED = [
-  // Initial examples from playbook Prompt 13; prices undecided (PRD D-08) so left null.
-  { code: 'starter', name: 'Starter', maxProperties: 5, maxUsers: 3, sortOrder: 1 },
-  { code: 'professional', name: 'Professional', maxProperties: 20, maxUsers: 10, sortOrder: 2 },
-  { code: 'business', name: 'Business', maxProperties: 75, maxUsers: 30, sortOrder: 3 },
+  // Initial examples from playbook Prompt 13, editable by a super-admin. Prices are
+  // undecided (PRD D-08) so left empty; user limits are placeholders too.
+  {
+    code: 'starter',
+    name: 'Starter',
+    description: 'For a single owner with a few homes.',
+    maxProperties: 5,
+    maxUsers: 3,
+    features: { market_intelligence: false, channel_manager: false },
+    sortOrder: 1,
+  },
+  {
+    code: 'professional',
+    name: 'Professional',
+    description: 'For growing operators with a small team.',
+    maxProperties: 20,
+    maxUsers: 10,
+    features: { market_intelligence: true, channel_manager: true },
+    sortOrder: 2,
+  },
+  {
+    code: 'business',
+    name: 'Business',
+    description: 'For management companies with larger portfolios.',
+    maxProperties: 75,
+    maxUsers: 30,
+    features: { market_intelligence: true, channel_manager: true },
+    sortOrder: 3,
+  },
 ] as const;
 
 const SORT_ORDER: Record<string, number> = {

@@ -14,7 +14,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import type { AccessRequest } from '../auth/access.js';
 import { actorOf, type TenantRequestAccess } from '../auth/actor.js';
-import { RequirePermission, TenantAccess } from '../auth/decorators.js';
+import { RequirePermission, TenantAccess, RequireFeature } from '../auth/decorators.js';
 import { ApiError } from '../common/errors/api-error.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { uuidParam } from '../tenancy/schemas.js';
@@ -48,6 +48,7 @@ const importOptions = z.object({
  * (pricing.write) add competitors and rates. No route fetches anything from the internet.
  */
 @Controller('market')
+@RequireFeature('market_intelligence')
 export class MarketController {
   constructor(private readonly svc: MarketService) {}
 

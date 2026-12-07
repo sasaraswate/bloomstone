@@ -6,10 +6,12 @@ import { LeaveWorkspace } from '@/components/settings/leave-workspace';
 import { ProfileSection } from '@/components/settings/profile-section';
 import { TeamSection } from '@/components/settings/team-section';
 import type { Invitation, Member, Workspace } from '@/components/settings/types';
+import { SectionTabs } from '@/components/reports/section-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { hasPermission } from '@/lib/me';
 import { apiServer, getMe } from '@/lib/me.server';
+import { SETTINGS_TABS } from '@/lib/settings';
 
 export const metadata: Metadata = { title: 'Settings' };
 
@@ -35,6 +37,9 @@ export default async function SettingsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         {workspace.isDemo ? <Badge variant="warning">Demo workspace</Badge> : null}
       </div>
+      {hasPermission(me, 'billing.read') ? (
+        <SectionTabs label="Settings sections" tabs={SETTINGS_TABS} active="/settings" />
+      ) : null}
 
       <Card>
         <CardHeader>

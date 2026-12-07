@@ -15,7 +15,7 @@ import {
 import type { Request } from 'express';
 import type { AccessRequest } from '../auth/access.js';
 import { actorOf, type TenantRequestAccess } from '../auth/actor.js';
-import { Public, RequirePermission, TenantAccess } from '../auth/decorators.js';
+import { Public, RequirePermission, TenantAccess, RequireFeature } from '../auth/decorators.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { uuidParam } from '../tenancy/schemas.js';
 import { ChannelSyncScheduler } from './channels.scheduler.js';
@@ -44,6 +44,7 @@ const id = new ZodValidationPipe(uuidParam);
  * credentials, map listings and start syncs. Credentials are write-only.
  */
 @Controller('channels')
+@RequireFeature('channel_manager')
 export class ChannelsController {
   constructor(
     private readonly svc: ChannelsService,

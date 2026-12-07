@@ -22,6 +22,7 @@ export const PERMISSIONS = {
   'workspace.update': OWNER_ADMIN,
   'members.read': ALL,
   'members.manage': OWNER_ADMIN,
+  'billing.read': OWNER_ADMIN,
   'billing.manage': ['owner'],
   'audit.read': OWNER_ADMIN,
   'properties.read': ALL,

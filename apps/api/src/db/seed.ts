@@ -96,16 +96,24 @@ export async function seed(connectionString: string, opts: SeedOptions): Promise
         .onConflictDoNothing()
         .returning();
 
-      const [starter] = await tx.select().from(plans).where(eq(plans.code, 'starter'));
-      await tx
-        .insert(subscriptions)
-        .values({
+      // The demo workspace trials the largest example plan so every feature can be shown.
+      // A super-admin can change it like any other workspace's subscription.
+      const [business] = await tx.select().from(plans).where(eq(plans.code, 'business'));
+      const [hasSubscription] = await tx
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(eq(subscriptions.tenantId, tenantId))
+        .limit(1);
+      if (!hasSubscription) {
+        await tx.insert(subscriptions).values({
           tenantId,
-          planId: starter!.id,
+          planId: business!.id,
           status: 'trialing',
           trialEndsAt: sql`now() + interval '30 days'`,
-        })
-        .onConflictDoNothing();
+          currentPeriodStart: sql`now()`,
+          currentPeriodEnd: sql`now() + interval '30 days'`,
+        });
+      }
 
       const amenityRows = await ensureAmenityCatalogue(tx, tenantId);
       const amenityId = (key: string) => amenityRows.find((a) => a.key === key)!.id;

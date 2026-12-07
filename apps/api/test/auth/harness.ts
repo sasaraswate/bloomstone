@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
+import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import type TestAgent from 'supertest/lib/agent.js';
 import { MAILER, type LogMailer } from '../../src/auth/mailer.js';
 import { createDatabase, type DatabaseHandle } from '../../src/db/client.js';
-import { appUrl, authUrl, ownerUrl } from '../db/env.js';
+import { appUrl, authUrl, ownerUrl, platformUrl } from '../db/env.js';
 import { createTestApp } from '../helpers/app.js';
 
 export const ORIGIN = 'http://localhost:3000';
@@ -29,6 +30,8 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
   const app = await createTestApp({
     DATABASE_URL: appUrl,
     AUTH_DATABASE_URL: authUrl,
+    PLATFORM_DATABASE_URL: platformUrl,
+    BILLING_SWEEP_ENABLED: 'false',
     AUTH_SECRET: 'test-only-secret-0123456789abcdefghijklmnopqrstuvwxyz',
     APP_PUBLIC_URL: ORIGIN,
     WEB_ORIGINS: ORIGIN,
@@ -48,6 +51,16 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
       await owner.close();
     },
   };
+}
+
+/**
+ * Put a workspace on another plan (as a super-admin would), e.g. so a test can use a
+ * feature or limit that Starter does not include. Owner role, out of band.
+ */
+export async function setPlan(h: Harness, tenantId: string, planCode: string) {
+  await h.owner.db.execute(sql`
+    update subscriptions set plan_id = (select id from plans where code = ${planCode})
+     where tenant_id = ${tenantId} and status in ('trialing', 'active', 'past_due')`);
 }
 
 /** A browser-like client: keeps cookies, sends a same-site Origin and its own client IP. */
@@ -106,10 +119,18 @@ export class Client {
     return this.post(`${AUTH}/sign-in/email`, { email: this.email, password });
   }
 
-  async createWorkspace(name = 'Test Stays') {
+  /**
+   * New workspaces start on a Starter trial. Tests of other features move it to the Business
+   * example plan (all features, high limits) so plan limits do not get in the way; billing
+   * tests pass `plan: 'starter'` to test the limits themselves.
+   */
+  async createWorkspace(name = 'Test Stays', opts: { plan?: string } = {}) {
     const res = await this.post('/api/v1/workspaces', { name });
     if (res.status !== 201) throw new Error(`create workspace failed: ${res.status} ${res.text}`);
-    return res.body.workspace.id as string;
+    const id = res.body.workspace.id as string;
+    const plan = opts.plan ?? 'business';
+    if (plan !== 'starter') await setPlan(this.h, id, plan);
+    return id;
   }
 
   /** Owner/admin invites `email` with `role`; returns the raw token from the invite link. */

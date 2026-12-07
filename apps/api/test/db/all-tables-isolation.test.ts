@@ -7,7 +7,11 @@ import { populateTenant } from './populate.js';
 /**
  * Runs the same isolation checks against EVERY table with a tenant_id column, discovered from
  * the live schema. A new tenant table without RLS, or without fixture rows, fails here.
+ * Platform-only tables (billing checkouts and payment-provider events, migration 0010) are
+ * not reachable by the app role at all; that is checked separately.
  */
+const PLATFORM_ONLY = ['billing_checkouts', 'payment_events'];
+
 describe.skipIf(!dbConfigured)('tenant isolation across all tenant-owned tables', async () => {
   let w: World;
   let tables: string[] = [];
@@ -22,7 +26,7 @@ describe.skipIf(!dbConfigured)('tenant isolation across all tenant-owned tables'
         where c.table_schema = 'public' and c.column_name = 'tenant_id' and t.table_type = 'BASE TABLE'
         order by 1`,
     );
-    tables = rows.map((r) => r.table_name);
+    tables = rows.map((r) => r.table_name).filter((t) => !PLATFORM_ONLY.includes(t));
   });
   afterAll(async () => {
     await w?.app.close();
@@ -37,6 +41,16 @@ describe.skipIf(!dbConfigured)('tenant isolation across all tenant-owned tables'
 
   it('discovers all 43 tenant-owned tables', () => {
     expect(tables.length).toBe(43);
+  });
+
+  it('platform-only tables are not readable or writable by the app role', async () => {
+    const { rows } = await w.owner.pool.query<{ t: string; any: boolean; rls: boolean }>(
+      `select t, has_table_privilege('bloomstone_app', t, 'SELECT,INSERT,UPDATE,DELETE') as any,
+              (select relrowsecurity from pg_class where relname = t) as rls
+         from unnest($1::text[]) as t`,
+      [PLATFORM_ONLY],
+    );
+    expect(rows).toEqual(PLATFORM_ONLY.map((t) => ({ t, any: false, rls: true })));
   });
 
   it('every tenant table has RLS enabled and at least one policy using app_current_tenant_id()', async () => {

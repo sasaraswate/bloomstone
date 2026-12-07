@@ -1,13 +1,14 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Put, Req } from '@nestjs/common';
 import type { AccessRequest } from '../auth/access.js';
 import { actorOf, type TenantRequestAccess } from '../auth/actor.js';
-import { RequirePermission, TenantAccess } from '../auth/decorators.js';
+import { AllowWhenReadOnly, RequirePermission, TenantAccess } from '../auth/decorators.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { EmailSettingsService } from './email-settings.service.js';
 import { updateEmailSettingsSchema, type UpdateEmailSettingsInput } from './schemas.js';
 
 /** Workspace outgoing-email (SMTP) settings. Owners and admins only. */
 @Controller('email-settings')
+@AllowWhenReadOnly()
 export class EmailSettingsController {
   constructor(private readonly svc: EmailSettingsService) {}
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { LogOutIcon } from 'lucide-react';
+import { LogOutIcon, ShieldIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,14 @@ export function UserMenu({ me }: { me: Me }) {
           </Badge>
         ) : null}
       </div>
+      {me.isPlatformAdmin ? (
+        <Button asChild variant="ghost" size="sm" aria-label="Super-admin">
+          <Link href="/admin">
+            <ShieldIcon aria-hidden="true" />
+            <span className="hidden md:inline">Admin</span>
+          </Link>
+        </Button>
+      ) : null}
       <Button variant="ghost" size="sm" onClick={signOut} disabled={pending} aria-label="Sign out">
         <LogOutIcon aria-hidden="true" />
         <span className="hidden md:inline">Sign out</span>

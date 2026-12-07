@@ -27,6 +27,9 @@ const baseEnvSchema = z.object({
   DATABASE_MIGRATION_URL: postgresUrl.optional(),
   // Auth-role connection used only by the authentication library (users, auth_* tables).
   AUTH_DATABASE_URL: postgresUrl.optional(),
+  // Platform-role connection: super-admin screens, plans, subscriptions and payment
+  // webhooks only (docs/BILLING.md). Without it, billing and super-admin answer 503.
+  PLATFORM_DATABASE_URL: postgresUrl.optional(),
   // Signs session cookies and tokens. At least 32 random characters; generate with
   // `openssl rand -base64 48`. Rotating it signs everyone out.
   AUTH_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
@@ -66,8 +69,30 @@ const baseEnvSchema = z.object({
   // Used to find the client IP for rate limiting. Never set higher than the real number:
   // clients could then spoof their IP with X-Forwarded-For.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
-  // Free-trial length for newly created workspaces (provisional until billing, Prompt 13).
+  // Free-trial length for newly created workspaces.
   TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(30),
+  // Days a workspace keeps full access after a renewal payment fails (docs/BILLING.md).
+  BILLING_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(7),
+  // Background sweep that expires ended trials and grace periods (off in tests).
+  BILLING_SWEEP_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+  // Razorpay, TEST MODE ONLY (docs/BILLING.md). Live keys are refused: taking real payments
+  // needs a separate, approved change. The secrets come from the Razorpay dashboard (Test
+  // mode) and live only in the environment, never in the database or source control.
+  RAZORPAY_KEY_ID: z
+    .string()
+    .trim()
+    .regex(
+      /^rzp_test_[A-Za-z0-9]+$/,
+      'must be a Razorpay TEST key (rzp_test_…); live keys are refused',
+    )
+    .optional(),
+  RAZORPAY_KEY_SECRET: z.string().trim().min(8).optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().trim().min(8).optional(),
+  // Razorpay API base URL. Only for pointing tests at a local stub; refused in production.
+  RAZORPAY_API_URL: z.string().url().default('https://api.razorpay.com/v1'),
   // Rate limiting (auth endpoints and API). Only disable for local debugging.
   RATE_LIMIT_ENABLED: z
     .enum(['true', 'false'])
@@ -145,6 +170,20 @@ export const envSchema = baseEnvSchema
     }
   })
   .superRefine((env, ctx) => {
+    const keys = ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET'] as const;
+    const set = keys.filter((k) => env[k]);
+    if (set.length && set.length !== keys.length) {
+      for (const k of keys.filter((k) => !env[k])) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [k],
+          message:
+            'Razorpay needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET together',
+        });
+      }
+    }
+  })
+  .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
     if (!env.SECRETS_ENCRYPTION_KEY || PLACEHOLDER_SECRET.test(env.SECRETS_ENCRYPTION_KEY)) {
       ctx.addIssue({
@@ -176,6 +215,13 @@ export const envSchema = baseEnvSchema
         code: 'custom',
         path: ['EMAIL_TRANSPORT'],
         message: '"log" writes secret links to logs and is not allowed in production',
+      });
+    }
+    if (env.RAZORPAY_API_URL !== 'https://api.razorpay.com/v1') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RAZORPAY_API_URL'],
+        message: 'must not be changed in production',
       });
     }
     if (env.ICAL_ALLOW_PRIVATE_NETWORK) {
