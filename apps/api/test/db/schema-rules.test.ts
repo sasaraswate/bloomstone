@@ -260,13 +260,17 @@ describe.skipIf(!dbConfigured)('schema rules (PostgreSQL constraints and trigger
         // T1 holds the nights but has not committed yet.
         await c1.query(insert, [w.tenantA.id, ref(), a.property.id, u, '2028-09-10', '2028-09-13']);
         let settled = false;
-        const second = c2
-          .query(insert, [w.tenantA.id, ref(), a.property.id, u, '2028-09-12', '2028-09-14'])
-          .finally(() => (settled = true));
+        // sqlState attaches the rejection handler now, so the failure is never "unhandled"
+        // while the test is still awaiting the commit below.
+        const second = sqlState(
+          c2
+            .query(insert, [w.tenantA.id, ref(), a.property.id, u, '2028-09-12', '2028-09-14'])
+            .finally(() => (settled = true)),
+        );
         await new Promise((r) => setTimeout(r, 300));
         expect(settled).toBe(false); // T2 is blocked on T1's uncommitted claim
         await c1.query('commit');
-        expect(await sqlState(second)).toBe(SQLSTATE.exclusionViolation);
+        expect(await second).toBe(SQLSTATE.exclusionViolation);
         await c2.query('rollback');
       } finally {
         await c1.end();
