@@ -188,7 +188,10 @@ export function BlockPanelBody({
           Imported from an external calendar
           {block.externalSummary ? ` (“${block.externalSummary}”)` : ''}. It changes only when that
           calendar changes. It does not block bookings here, but an overlap with a stay is flagged
-          as a possible double booking.
+          as a possible double booking.{' '}
+          <Link href="/calendar/sync" className="underline">
+            Manage calendar sync
+          </Link>
         </Alert>
       ) : null}
       {msg ? <Alert variant="error">{msg}</Alert> : null}

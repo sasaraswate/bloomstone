@@ -73,6 +73,17 @@ const baseEnvSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+  // iCal import: background sync of connected calendars (off in tests; manual sync still works).
+  ICAL_SYNC_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+  // Lets iCal feeds point at localhost/private addresses. Local development and tests only;
+  // refused in production (it would let a workspace reach the server's internal network).
+  ICAL_ALLOW_PRIVATE_NETWORK: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   // Human-readable logs for local development only; production logs are JSON.
   LOG_PRETTY: z
@@ -155,6 +166,13 @@ export const envSchema = baseEnvSchema
         code: 'custom',
         path: ['EMAIL_TRANSPORT'],
         message: '"log" writes secret links to logs and is not allowed in production',
+      });
+    }
+    if (env.ICAL_ALLOW_PRIVATE_NETWORK) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ICAL_ALLOW_PRIVATE_NETWORK'],
+        message: 'must not be enabled in production',
       });
     }
     if (!env.APP_PUBLIC_URL.startsWith('https://')) {

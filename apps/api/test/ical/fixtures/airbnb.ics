@@ -1,0 +1,25 @@
+BEGIN:VCALENDAR
+PRODID:-//Fixture//Airbnb-style export//EN
+CALSCALE:GREGORIAN
+VERSION:2.0
+BEGIN:VEVENT
+DTEND;VALUE=DATE:{{D+8}}
+DTSTART;VALUE=DATE:{{D+5}}
+UID:1418fb94e984-a1@airbnb.fixture
+DESCRIPTION:Reservation URL: https://example.invalid/hosting/reservations/details/HMFIXTURE1\nPhone
+ Number (Last 4 Digits): 1234
+SUMMARY:Reserved
+END:VEVENT
+BEGIN:VEVENT
+DTEND;VALUE=DATE:{{D+12}}
+DTSTART;VALUE=DATE:{{D+10}}
+UID:1418fb94e984-a2@airbnb.fixture
+SUMMARY:Airbnb (Not available)
+END:VEVENT
+BEGIN:VEVENT
+DTEND;VALUE=DATE:{{D-2}}
+DTSTART;VALUE=DATE:{{D-5}}
+UID:1418fb94e984-past@airbnb.fixture
+SUMMARY:Reserved
+END:VEVENT
+END:VCALENDAR

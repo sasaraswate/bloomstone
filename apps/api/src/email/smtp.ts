@@ -52,17 +52,50 @@ const PRIVATE_V4 = [
   /^(22[4-9]|2[3-5]\d)\./, // multicast / reserved
 ];
 
+/** Expand an IPv6 address to 8 groups of 16 bits (null if not IPv6). */
+function ipv6Groups(ip: string): number[] | null {
+  let v = ip
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .split('%')[0]!;
+  if (isIP(v) !== 6) return null;
+  const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(v);
+  if (v4) {
+    const [a, b, c, d] = v4[1]!.split('.').map(Number) as [number, number, number, number];
+    v =
+      v.slice(0, -v4[1]!.length) + `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const [head, tail] = v.split('::') as [string, string | undefined];
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const fill = tail === undefined ? [] : Array(8 - h.length - t.length).fill('0');
+  return [...h, ...fill, ...t].map((g) => parseInt(g || '0', 16));
+}
+
+/**
+ * True for addresses that must never be reached from user-supplied settings (SMTP hosts,
+ * iCal feed URLs): loopback, private, link-local (incl. cloud metadata 169.254.169.254),
+ * carrier-grade NAT, multicast/reserved, unique-local IPv6, and IPv4 embedded in IPv6
+ * (::ffff:a.b.c.d, ::a.b.c.d, 64:ff9b::/96 NAT64) in any spelling.
+ */
 export function isPrivateAddress(ip: string): boolean {
   if (isIP(ip) === 4) return PRIVATE_V4.some((re) => re.test(ip));
-  const v6 = ip.toLowerCase();
-  if (v6.startsWith('::ffff:')) return isPrivateAddress(v6.slice(7));
+  const g = ipv6Groups(ip);
+  if (!g) return true; // not an IP address at all: refuse
+  const embedded = () => `${g[6]! >> 8}.${g[6]! & 255}.${g[7]! >> 8}.${g[7]! & 255}`;
+  const zeros = (n: number) => g.slice(0, n).every((x) => x === 0);
+  if (zeros(5) && g[5] === 0xffff) return isPrivateAddress(embedded()); // IPv4-mapped
+  if (zeros(6)) return g[6] === 0 && g[7]! <= 1 ? true : isPrivateAddress(embedded()); // ::, ::1, IPv4-compatible
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) {
+    return isPrivateAddress(embedded()); // NAT64
+  }
+  const first = g[0]!;
   return (
-    v6 === '::' ||
-    v6 === '::1' ||
-    v6.startsWith('fc') ||
-    v6.startsWith('fd') ||
-    v6.startsWith('fe80') ||
-    v6.startsWith('ff')
+    (first & 0xfe00) === 0xfc00 || // fc00::/7 unique local
+    (first & 0xffc0) === 0xfe80 || // fe80::/10 link-local
+    (first & 0xffc0) === 0xfec0 || // fec0::/10 site-local (deprecated)
+    (first & 0xff00) === 0xff00 || // multicast
+    (first === 0x2001 && g[1] === 0x0db8) // documentation
   );
 }
 

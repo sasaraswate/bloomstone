@@ -4,10 +4,10 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 7 complete (calendar).** Sign-up, workspaces, team and
+> **Status: playbook Prompt 8 complete (iCal sync).** Sign-up, workspaces, team and
 > roles, property/unit management, email over SMTP, manual bookings with lifecycle,
-> payments and history, and a central calendar with blocks and concurrency-tested
-> double-booking prevention. No OTA is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
+> payments and history, a central calendar with blocks and concurrency-tested
+> double-booking prevention, and iCal calendar sync (dates only) with other sites. No OTA is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
 
@@ -19,6 +19,7 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | [docs/PROPERTIES.md](docs/PROPERTIES.md)               | Property/unit rules, API, CSV import format, test results                          |
 | [docs/BOOKINGS.md](docs/BOOKINGS.md)                   | Reservations: lifecycle, money rules, double-booking prevention, API               |
 | [docs/CALENDAR.md](docs/CALENDAR.md)                   | Calendar, date semantics, availability and double-booking prevention               |
+| [docs/ICAL.md](docs/ICAL.md)                           | iCal calendar sync: import, export, security, limits                               |
 | [docs/EMAIL.md](docs/EMAIL.md)                         | Sending email over SMTP (Gmail and others), setup, security, test status           |
 | [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
 | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |

@@ -26,7 +26,7 @@ const REQUEST_ID_RE = /^[A-Za-z0-9._-]{8,128}$/;
 
 // Path segments that are secrets (e.g. Better Auth puts the reset token in the URL path).
 const SECRET_PATH_SEGMENTS =
-  /(\/(?:reset-password|verify-email|invite|invitations\/accept)\/)[^/?#]+/gi;
+  /(\/(?:reset-password|verify-email|invite|invitations\/accept|ical)\/)[^/?#]+/gi;
 
 /** Request path safe to log: no query string, and secret tokens in the path masked. */
 export function safeLogPath(url: string): string {

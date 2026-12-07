@@ -88,6 +88,15 @@ export function CalendarBoard({
     [data.conflicts],
   );
   const unitById = useMemo(() => new Map(data.units.map((u) => [u.id, u])), [data.units]);
+  const feedLabel = useMemo(
+    () => new Map(data.sync.feeds.map((f) => [f.id, f.label])),
+    [data.sync.feeds],
+  );
+  /** Short name for a block: the source site for imported ones ("Airbnb"), else its type. */
+  const blockName = (b: CalendarBlock) =>
+    b.blockType === 'external'
+      ? (b.calendarFeedId && feedLabel.get(b.calendarFeedId)) || BLOCK_LABELS.external
+      : BLOCK_LABELS[b.blockType];
   const itemsByUnit = useMemo(() => {
     const m = new Map<string, Item[]>();
     for (const b of data.bookings) {
@@ -115,13 +124,13 @@ export function CalendarBoard({
   const describe = (it: Item) =>
     it.kind === 'booking'
       ? `${it.booking.guestName ?? 'Guest'}, ${it.booking.reference}, ${STATUS_LABELS[it.booking.status]}, ${it.booking.channelName}. Check-in ${shortDate(it.start)}, check-out ${shortDate(it.end)}`
-      : `${BLOCK_LABELS[it.block.blockType]}${it.block.reason ? ` (${it.block.reason})` : ''}: nights ${shortDate(it.start)} to ${shortDate(it.end)}`;
+      : `${blockName(it.block)}${it.block.blockType === 'external' ? ' (imported)' : ''}${it.block.reason ? ` (${it.block.reason})` : ''}: nights ${shortDate(it.start)} to ${shortDate(it.end)}`;
 
   const panelTitle =
     selected?.kind === 'booking'
       ? (selected.booking.guestName ?? selected.booking.reference)
       : selected?.kind === 'block'
-        ? BLOCK_LABELS[selected.block.blockType]
+        ? blockName(selected.block)
         : selected?.kind === 'new'
           ? `New on ${shortDate(selected.date)}`
           : '';
@@ -228,7 +237,7 @@ export function CalendarBoard({
                               <span className="truncate">
                                 {it.kind === 'booking'
                                   ? (it.booking.guestName ?? it.booking.reference)
-                                  : BLOCK_LABELS[it.block.blockType]}
+                                  : blockName(it.block)}
                               </span>
                             </button>
                           );
@@ -363,7 +372,7 @@ export function CalendarBoard({
                         const label =
                           it.kind === 'booking'
                             ? (it.booking.guestName ?? it.booking.reference)
-                            : (it.block.reason ?? BLOCK_LABELS[it.block.blockType]);
+                            : (it.block.reason ?? blockName(it.block));
                         return (
                           <button
                             key={it.id}
