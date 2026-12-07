@@ -48,12 +48,19 @@ export interface EngineRule {
   isActive: boolean;
 }
 
+/**
+ * Comparable listings' rates for one night: the latest observation per listing, with its
+ * age. Each competitor rule picks the observations it trusts (`maxAgeDays`) and needs
+ * `minSamples` of them; the median of those is the market reference (docs/PRICING.md).
+ */
 export interface CompetitorData {
-  /** Median nightly rate of comparable listings for this date, in paise. */
-  medianPaise: bigint | null;
-  samples: number;
-  /** Days since the newest rate used was captured. */
-  ageDays: number | null;
+  observations: { pricePaise: bigint; ageDays: number }[];
+}
+
+/** Rates a competitor rule may use for this night: within its max age. */
+export function freshRates(rule: EngineRule, comp: CompetitorData | null): bigint[] {
+  const maxAge = num(rule.conditions.maxAgeDays) ?? 7;
+  return (comp?.observations ?? []).filter((o) => o.ageDays <= maxAge).map((o) => o.pricePaise);
 }
 
 export interface PriceInput {
@@ -232,13 +239,19 @@ function matches(
     case 'competitor': {
       if (!input.useCompetitorRates)
         return { ok: false, reason: 'competitor rates are switched off for this unit' };
-      const comp = input.competitor;
+      const all = input.competitor?.observations ?? [];
       const maxAge = num(c.maxAgeDays) ?? 7;
-      if (!comp || comp.medianPaise === null || comp.samples === 0) {
-        return { ok: false, reason: 'no competitor rates for this date' };
-      }
-      if (comp.ageDays === null || comp.ageDays > maxAge) {
+      const minSamples = num(c.minSamples) ?? 1;
+      if (all.length === 0) return { ok: false, reason: 'no competitor rates for this date' };
+      const fresh = freshRates(rule, input.competitor);
+      if (fresh.length === 0) {
         return { ok: false, reason: `competitor rates older than ${maxAge} days` };
+      }
+      if (fresh.length < minSamples) {
+        return {
+          ok: false,
+          reason: `${fresh.length} recent competitor rate${fresh.length === 1 ? '' : 's'}; this rule needs ${minSamples}`,
+        };
       }
       return { ok: true };
     }
@@ -322,7 +335,7 @@ export function calculatePrice(input: PriceInput): PriceResult {
     let fixed = 0n;
     for (const w of winners) {
       if (w.ruleType === 'competitor') {
-        const p = competitorPct(w, start, input.competitor!.medianPaise!);
+        const p = competitorPct(w, start, median(freshRates(w, input.competitor))!);
         pct += p;
         steps.push({
           ruleId: w.id,

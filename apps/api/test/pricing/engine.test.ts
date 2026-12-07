@@ -287,23 +287,20 @@ describe('pricing engine', () => {
       adjustmentValue: '20',
       conditions: { weightPercent: 50, offsetPercent: 0, maxAgeDays: 7 },
     });
-    const fresh = { medianPaise: rupees(5000), samples: 3, ageDays: 2 };
-    // target 5000; half-way from 4000 = +12.5% → 4500
+    const obs = (rupeeList: number[], ageDays = 2) => ({
+      observations: rupeeList.map((r) => ({ pricePaise: rupees(r), ageDays })),
+    });
+    const fresh = obs([4800, 5000, 5600]);
+    // median 5000; half-way from 4000 = +12.5% → 4500
     expect(price({ rules: [comp], competitor: fresh, useCompetitorRates: true })).toBe(4500n);
     // far above market: capped at +20%
-    expect(
-      price({
-        rules: [comp],
-        competitor: { ...fresh, medianPaise: rupees(9000) },
-        useCompetitorRates: true,
-      }),
-    ).toBe(4800n);
+    expect(price({ rules: [comp], competitor: obs([9000]), useCompetitorRates: true })).toBe(4800n);
     const off = calculatePrice(
       input({ rules: [comp], competitor: fresh, useCompetitorRates: false }),
     );
     expect(off.skipped[0]!.reason).toMatch(/switched off/);
     const stale = calculatePrice(
-      input({ rules: [comp], competitor: { ...fresh, ageDays: 30 }, useCompetitorRates: true }),
+      input({ rules: [comp], competitor: obs([5000], 30), useCompetitorRates: true }),
     );
     expect(stale.pricePaise).toBe(rupees(4000));
     expect(stale.skipped[0]!.reason).toBe('competitor rates older than 7 days');
@@ -311,6 +308,33 @@ describe('pricing engine', () => {
       input({ rules: [comp], competitor: null, useCompetitorRates: true }),
     );
     expect(none.skipped[0]!.reason).toBe('no competitor rates for this date');
+  });
+
+  it('competitor rates: stale observations are left out of the median; minimum listings', () => {
+    const comp = rule({
+      ruleType: 'competitor',
+      name: 'Market',
+      adjustmentValue: '20',
+      conditions: { weightPercent: 100, maxAgeDays: 7, minSamples: 2 },
+    });
+    const mixed = {
+      observations: [
+        { pricePaise: rupees(4400), ageDays: 1 },
+        { pricePaise: rupees(4600), ageDays: 3 },
+        { pricePaise: rupees(9000), ageDays: 20 }, // stale: ignored
+      ],
+    };
+    // fresh median 4500 → +12.5% at full weight
+    expect(price({ rules: [comp], competitor: mixed, useCompetitorRates: true })).toBe(4500n);
+    const one = calculatePrice(
+      input({
+        rules: [comp],
+        competitor: { observations: mixed.observations.slice(1) },
+        useCompetitorRates: true,
+      }),
+    );
+    expect(one.pricePaise).toBe(rupees(4000));
+    expect(one.skipped[0]!.reason).toBe('1 recent competitor rate; this rule needs 2');
   });
 
   it('restrictions: minimum stay and gap nights never change the price', () => {

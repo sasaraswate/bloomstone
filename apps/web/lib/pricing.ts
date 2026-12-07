@@ -41,7 +41,12 @@ export interface PriceDay {
   held: boolean;
   closed: boolean;
   past: boolean;
-  competitor: { median: string | null; samples: number; ageDays: number | null } | null;
+  competitor: {
+    median: string | null;
+    samples: number;
+    staleSamples: number;
+    ageDays: number | null;
+  } | null;
 }
 
 export interface PriceCalendar {
@@ -291,7 +296,7 @@ export function describeRule(r: PricingRule): string {
             : `0–${c.maxDays} days ahead`;
       break;
     case 'competitor':
-      when = `imported rates under ${c.maxAgeDays ?? 7} days old`;
+      when = `${Number(c.minSamples ?? 1) > 1 ? `at least ${c.minSamples} listings with ` : ''}competitor rates under ${c.maxAgeDays ?? 7} days old`;
       break;
     case 'min_stay':
       return `${days(c.weekdays)}: at least ${c.minNights} nights`;

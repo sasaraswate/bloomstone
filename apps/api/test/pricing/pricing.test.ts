@@ -297,7 +297,7 @@ describe.skipIf(!authConfigured)('dynamic pricing API', () => {
 
   it('imports competitor rates by CSV and uses them only when enabled and fresh', async () => {
     const bad = await owner.postCsv(
-      `${P}/competitor-rates`,
+      `/api/v1/market/rates/import`,
       'competitor_name,city,stay_date,nightly_rate\nX,Goa,2027-02-30,abc\n',
     );
     expect(bad.status).toBe(200);
@@ -309,14 +309,14 @@ describe.skipIf(!authConfigured)('dynamic pricing API', () => {
 
     const n = nextWeekday(3, 42);
     const csv = [
-      'competitor_name,city,stay_date,nightly_rate,captured_on',
+      'competitor_name,city,stay_date,nightly_rate,captured_at',
       `Sea Shell,Goa,${day(n)},5000,${today}`,
       `Blue Door,Goa,${day(n)},"5,400",${today}`,
       `Hill Top,Pune,${day(n)},9000,${today}`,
     ].join('\n');
-    const ok = await owner.postCsv(`${P}/competitor-rates`, csv);
-    expect(ok.body).toMatchObject({ ok: true, rows: 3, competitorsCreated: 3, ratesCreated: 3 });
-    const again = await owner.postCsv(`${P}/competitor-rates`, csv);
+    const ok = await owner.postCsv(`/api/v1/market/rates/import`, csv);
+    expect(ok.body).toMatchObject({ ok: true, rows: 3, ratesCreated: 3 });
+    const again = await owner.postCsv(`/api/v1/market/rates/import`, csv);
     expect(again.body).toMatchObject({ ok: true, ratesCreated: 0, duplicates: 3 });
 
     const comp = await rule({
@@ -335,9 +335,8 @@ describe.skipIf(!authConfigured)('dynamic pricing API', () => {
     expect(d.recommended).toBe('4600.00');
     expect(d.steps.map((s) => s.name)).toContain('Market');
 
-    const summary = await owner.get(`${P}/competitor-rates/summary`);
-    expect(summary.body.liveMarketData).toBe(false);
-    expect(summary.body.items).toHaveLength(3);
+    const listings = await owner.get('/api/v1/market/competitors');
+    expect(listings.body.items).toHaveLength(3);
   });
 
   it('exports the price calendar as CSV', async () => {

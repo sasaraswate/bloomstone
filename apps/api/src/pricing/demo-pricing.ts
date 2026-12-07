@@ -70,7 +70,6 @@ export async function insertDemoPricing(tx: Transaction, tenantId: string, today
 
   let competitorsCreated = 0;
   let ratesCreated = 0;
-  const capturedAt = new Date(`${today}T00:00:00+05:30`);
   for (const [index, c] of DEMO_COMPETITORS.entries()) {
     let [row] = await tx
       .select({ id: competitorProperties.id })
@@ -85,10 +84,19 @@ export async function insertDemoPricing(tx: Transaction, tenantId: string, today
     if (!row) {
       [row] = await tx
         .insert(competitorProperties)
-        .values({ tenantId, name: c.name, city: c.city, notes: 'DEMO DATA. Fictional listing.' })
+        .values({
+          tenantId,
+          name: c.name,
+          city: c.city,
+          locality: c.locality,
+          propertyType: c.propertyType,
+          bedrooms: c.bedrooms,
+          notes: 'DEMO DATA. Fictional listing with example rates; not real market data.',
+        })
         .returning({ id: competitorProperties.id });
       competitorsCreated++;
     }
+    const capturedAt = new Date(`${addDays(today, -c.capturedDaysAgo)}T10:00:00+05:30`);
     const values = Array.from({ length: DEMO_RATE_DAYS }, (_, d) => {
       const stayDate = addDays(today, d);
       return {
@@ -98,7 +106,7 @@ export async function insertDemoPricing(tx: Transaction, tenantId: string, today
         nightlyRate: demoCompetitorRate(c, index, stayDate, d),
         currency: 'INR',
         capturedAt,
-        source: 'demo',
+        source: 'Demo data (fictional)',
       };
     });
     const inserted = await tx

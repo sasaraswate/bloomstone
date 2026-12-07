@@ -14,10 +14,8 @@ import type { Response } from 'express';
 import type { AccessRequest } from '../auth/access.js';
 import { actorOf, type TenantRequestAccess } from '../auth/actor.js';
 import { RequirePermission, TenantAccess } from '../auth/decorators.js';
-import { ApiError } from '../common/errors/api-error.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { uuidParam } from '../tenancy/schemas.js';
-import { competitorTemplate } from './competitor-csv.js';
 import { PricingService } from './pricing.service.js';
 import {
   applySchema,
@@ -38,7 +36,6 @@ import {
 
 type A = TenantRequestAccess;
 const id = new ZodValidationPipe(uuidParam);
-const MAX_CSV_BYTES = 2 * 1024 * 1024;
 
 function sendCsv(res: Response, filename: string, csv: string) {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -179,31 +176,5 @@ export class PricingController {
   @RequirePermission('pricing.write')
   sample(@TenantAccess() a: A, @Req() req: AccessRequest) {
     return this.svc.loadSample(actorOf(a, req));
-  }
-
-  @Get('competitor-rates/template')
-  @RequirePermission('bookings.read')
-  template(@Res() res: Response) {
-    sendCsv(res, 'competitor-rates-template.csv', competitorTemplate());
-  }
-
-  @Get('competitor-rates/summary')
-  @RequirePermission('bookings.read')
-  competitorSummary(@TenantAccess() a: A, @Req() req: AccessRequest) {
-    return this.svc.competitorSummary(actorOf(a, req));
-  }
-
-  /** Body: the CSV file itself, `Content-Type: text/csv`. Rates you are allowed to use only. */
-  @Post('competitor-rates')
-  @HttpCode(200)
-  @RequirePermission('pricing.write')
-  importCompetitorRates(@TenantAccess() a: A, @Req() req: AccessRequest, @Body() body: unknown) {
-    if (typeof body !== 'string') {
-      throw new ApiError('BAD_REQUEST', 'Send the CSV file with Content-Type: text/csv');
-    }
-    if (Buffer.byteLength(body) > MAX_CSV_BYTES) {
-      throw new ApiError('PAYLOAD_TOO_LARGE', 'The file is larger than 2 MB');
-    }
-    return this.svc.importCompetitorRates(actorOf(a, req), body);
   }
 }

@@ -2,7 +2,6 @@ import { ArrowLeftIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { CompetitorRates, type CompetitorSummary } from '@/components/pricing/competitor-rates';
 import { RulesManager } from '@/components/pricing/rules-manager';
 import { hasPermission } from '@/lib/me';
 import { apiServer, getMe } from '@/lib/me.server';
@@ -14,11 +13,10 @@ export const metadata: Metadata = { title: 'Pricing rules' };
 export default async function PricingRulesPage() {
   const me = await getMe();
   if (!me?.currentWorkspace) redirect('/login');
-  const [rules, units, properties, competitors] = await Promise.all([
+  const [rules, units, properties] = await Promise.all([
     apiServer<{ items: PricingRule[] }>('/pricing/rules'),
     apiServer<{ items: PricingUnit[] }>('/pricing/units'),
     apiServer<PropertyList>('/properties?status=active&pageSize=100'),
-    apiServer<CompetitorSummary>('/pricing/competitor-rates/summary'),
   ]);
   const canWrite = hasPermission(me, 'pricing.write');
 
@@ -45,7 +43,13 @@ export default async function PricingRulesPage() {
         units={units.items}
         canWrite={canWrite}
       />
-      <CompetitorRates data={competitors} canWrite={canWrite} />
+      <p className="text-sm text-muted-foreground">
+        Competitor rules use the rates on{' '}
+        <Link href="/pricing/competitors" className="underline">
+          Competitors and rates
+        </Link>
+        .
+      </p>
     </div>
   );
 }

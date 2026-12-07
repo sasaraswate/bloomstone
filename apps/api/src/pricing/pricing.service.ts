@@ -1,15 +1,12 @@
-import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gte, lt, ne, or, sql } from 'drizzle-orm';
-import { todayIn } from '../bookings/dates.js';
+import { todayIn, zonedMidnight } from '../bookings/dates.js';
 import { toCsv } from '../common/csv.js';
 import { ApiError } from '../common/errors/api-error.js';
 import { recordAudit } from '../db/audit.js';
 import type { DatabaseHandle, Transaction } from '../db/client.js';
 import { DATABASE } from '../db/database.module.js';
 import {
-  competitorProperties,
-  competitorRates,
   dailyAvailability,
   dailyPrices,
   pricingLogs,
@@ -23,7 +20,6 @@ import {
 } from '../db/schema/index.js';
 import { withTenant } from '../db/tenant-context.js';
 import type { Actor } from '../tenancy/tenancy.service.js';
-import { parseCompetitorCsv } from './competitor-csv.js';
 import { insertDemoPricing } from './demo-pricing.js';
 import {
   addDays,
@@ -52,6 +48,9 @@ import {
 
 type Rule = typeof pricingRules.$inferSelect;
 
+/** Imported rates older than this are marked stale everywhere (docs/MARKET.md). */
+export const STALE_DAYS = 7;
+
 /** Paise → "4750.00". */
 export function paiseToDecimal(p: bigint): string {
   const neg = p < 0n;
@@ -59,27 +58,7 @@ export function paiseToDecimal(p: bigint): string {
   return `${neg ? '-' : ''}${s.slice(0, -2)}.${s.slice(-2)}`;
 }
 
-/** UTC instant of local midnight at the start of `date` in `timeZone`. */
-export function zonedMidnight(date: string, timeZone: string): Date {
-  const guess = Date.parse(`${date}T00:00:00Z`);
-  const offset = (t: number) => {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }).formatToParts(new Date(t));
-    const v = (k: string) => Number(parts.find((p) => p.type === k)!.value);
-    return Date.UTC(v('year'), v('month') - 1, v('day'), v('hour'), v('minute'), v('second')) - t;
-  };
-  let t = guess - offset(guess);
-  t = guess - offset(t);
-  return new Date(t);
-}
+export { zonedMidnight } from '../bookings/dates.js';
 
 function pgCode(e: unknown): string | undefined {
   const c = (e as { cause?: { code?: unknown } })?.cause?.code ?? (e as { code?: unknown })?.code;
@@ -147,7 +126,13 @@ export interface DayView {
   held: boolean;
   closed: boolean;
   past: boolean;
-  competitor: { median: string | null; samples: number; ageDays: number | null } | null;
+  /** All latest observations (fresh and stale); rules use only their fresh subset. */
+  competitor: {
+    median: string | null;
+    samples: number;
+    ageDays: number | null;
+    staleSamples: number;
+  } | null;
 }
 
 interface DayCalc {
@@ -358,12 +343,19 @@ export class PricingService {
            and r.stay_date >= ${from}::date and r.stay_date < ${to}::date
          order by r.competitor_property_id, r.stay_date, r.captured_at desc`)
     ).rows as { stay_date: string; rate: string; captured_at: string | Date }[];
-    const compByDate = new Map<string, { rates: bigint[]; newest: string }>();
+    const compByDate = new Map<
+      string,
+      { rates: bigint[]; newest: string; observations: { pricePaise: bigint; ageDays: number }[] }
+    >();
     let newestOverall: string | null = null;
     for (const r of compRows) {
       const captured = todayIn(ctx.timeZone, new Date(r.captured_at));
-      const e = compByDate.get(r.stay_date) ?? { rates: [], newest: captured };
+      const e = compByDate.get(r.stay_date) ?? { rates: [], newest: captured, observations: [] };
       e.rates.push(rupeesToPaise(r.rate));
+      e.observations.push({
+        pricePaise: rupeesToPaise(r.rate),
+        ageDays: daysBetween(captured, ctx.today),
+      });
       if (captured > e.newest) e.newest = captured;
       compByDate.set(r.stay_date, e);
       if (!newestOverall || captured > newestOverall) newestOverall = captured;
@@ -431,6 +423,7 @@ export class PricingService {
             medianPaise: median(comp.rates),
             samples: comp.rates.length,
             ageDays: daysBetween(comp.newest, ctx.today),
+            staleSamples: comp.observations.filter((o) => o.ageDays > STALE_DAYS).length,
           }
         : null;
       const input = {
@@ -443,7 +436,7 @@ export class PricingService {
         rules: engineRules,
         occupancyPercent,
         unitsLeft,
-        competitor,
+        competitor: comp ? { observations: comp.observations } : null,
         useCompetitorRates: ctx.useCompetitorRates,
         baseMinStay: ctx.baseMinStay,
         gapNights: gaps.get(date) ?? null,
@@ -505,6 +498,7 @@ export class PricingService {
                 competitor.medianPaise === null ? null : paiseToDecimal(competitor.medianPaise),
               samples: competitor.samples,
               ageDays: competitor.ageDays,
+              staleSamples: competitor.staleSamples,
             }
           : null,
       };
@@ -637,7 +631,7 @@ export class PricingService {
         xs.length ? paiseToDecimal(xs.reduce((a, b) => a + b, 0n) / BigInt(xs.length)) : null;
       const fresh =
         c.competitorInfo.newestCapturedOn !== null &&
-        daysBetween(c.competitorInfo.newestCapturedOn, c.ctx.today) <= 7;
+        daysBetween(c.competitorInfo.newestCapturedOn, c.ctx.today) <= STALE_DAYS;
       return {
         unit: this.unitInfo(c.ctx),
         today: c.ctx.today,
@@ -1219,94 +1213,6 @@ export class PricingService {
         after: r,
       });
       return r;
-    });
-  }
-
-  importCompetitorRates(actor: Actor, text: string) {
-    return this.run(actor, async (tx) => {
-      const [t] = await tx
-        .select({ tz: tenants.defaultTimeZone })
-        .from(tenants)
-        .where(eq(tenants.id, actor.tenantId));
-      const parsed = parseCompetitorCsv(text, todayIn(t?.tz ?? 'Asia/Kolkata'));
-      if (!parsed.ok) return { ok: false as const, issues: parsed.issues };
-      const existing = await tx
-        .select({
-          id: competitorProperties.id,
-          name: competitorProperties.name,
-          city: competitorProperties.city,
-        })
-        .from(competitorProperties)
-        .where(eq(competitorProperties.tenantId, actor.tenantId));
-      const key = (name: string, city: string | null) =>
-        `${name.trim().toLowerCase()}|${(city ?? '').trim().toLowerCase()}`;
-      const ids = new Map(existing.map((e) => [key(e.name, e.city), e.id]));
-      let competitorsCreated = 0;
-      for (const r of parsed.rows) {
-        const k = key(r.name, r.city);
-        if (ids.has(k)) continue;
-        const [row] = await tx
-          .insert(competitorProperties)
-          .values({ tenantId: actor.tenantId, name: r.name, city: r.city })
-          .returning({ id: competitorProperties.id });
-        ids.set(k, row!.id);
-        competitorsCreated++;
-      }
-      const batch = randomUUID();
-      let ratesCreated = 0;
-      for (let i = 0; i < parsed.rows.length; i += 500) {
-        const chunk = parsed.rows.slice(i, i + 500).map((r) => ({
-          tenantId: actor.tenantId,
-          competitorPropertyId: ids.get(key(r.name, r.city))!,
-          stayDate: r.stayDate,
-          nightlyRate: r.nightlyRate,
-          currency: r.currency,
-          minStay: r.minStay,
-          capturedAt: new Date(`${r.capturedOn}T00:00:00Z`),
-          source: 'csv',
-          importBatchId: batch,
-        }));
-        const inserted = await tx
-          .insert(competitorRates)
-          .values(chunk)
-          .onConflictDoNothing()
-          .returning({ id: competitorRates.id });
-        ratesCreated += inserted.length;
-      }
-      const summary = {
-        rows: parsed.rows.length,
-        competitorsCreated,
-        ratesCreated,
-        duplicates: parsed.rows.length - ratesCreated,
-      };
-      await recordAudit(tx, actor, {
-        action: 'pricing.competitor_rates_imported',
-        entityType: 'tenant',
-        entityId: actor.tenantId,
-        after: { ...summary, batch },
-      });
-      return { ok: true as const, ...summary };
-    });
-  }
-
-  competitorSummary(actor: Actor) {
-    return this.run(actor, async (tx) => {
-      const rows = (
-        await tx.execute(sql`
-          select p.id, p.name, p.city, p.is_active as "isActive",
-                 count(r.id)::int as rates,
-                 min(r.stay_date)::text as "firstNight",
-                 max(r.stay_date)::text as "lastNight",
-                 max(r.captured_at) as "newestCapturedAt",
-                 coalesce(array_agg(distinct r.source) filter (where r.source is not null), '{}') as sources
-            from competitor_properties p
-            left join competitor_rates r on r.tenant_id = p.tenant_id and r.competitor_property_id = p.id
-           where p.tenant_id = ${actor.tenantId}
-           group by p.id
-           order by p.city, p.name
-           limit 200`)
-      ).rows;
-      return { items: rows, liveMarketData: false };
     });
   }
 }

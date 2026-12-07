@@ -87,7 +87,7 @@ export function sampleCalendar(today: string, unitCode = 'G-101', days = 90): st
       occupancyPercent: occupancy,
       unitsLeft: codes.length - (held.get(date)?.size ?? 0),
       competitor: rates.length
-        ? { medianPaise: median(rates), samples: rates.length, ageDays: 0 }
+        ? { observations: rates.map((pricePaise) => ({ pricePaise, ageDays: 0 })) }
         : null,
       useCompetitorRates: true,
       baseMinStay: 1,

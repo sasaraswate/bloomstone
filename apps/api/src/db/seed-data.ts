@@ -544,8 +544,55 @@ export const DEMO_PRICING_RULES: DemoPricingRuleSeed[] = [
 ];
 
 /** Demo competitor listings (fictional) with a rate pattern; city must match a demo property. */
-export const DEMO_COMPETITORS = [
-  { name: 'Seaside Homestay (demo)', city: 'Goa', baseRate: 3800, weekendUplift: 25 },
-  { name: 'Palm Grove Apartments (demo)', city: 'Goa', baseRate: 4600, weekendUplift: 15 },
-  { name: 'Baga Beach Studio (demo)', city: 'Goa', baseRate: 4200, weekendUplift: 20 },
+export const DEMO_COMPETITORS: {
+  name: string;
+  city: string;
+  locality: string;
+  propertyType: 'apartment' | 'villa' | 'homestay' | 'cottage';
+  bedrooms: number;
+  baseRate: number;
+  weekendUplift: number;
+  /** How long ago the example rates were "captured" (older than 7 days shows as stale). */
+  capturedDaysAgo: number;
+}[] = [
+  {
+    name: 'Seaside Homestay (demo)',
+    city: 'Goa',
+    locality: 'Candolim',
+    propertyType: 'homestay',
+    bedrooms: 1,
+    baseRate: 3800,
+    weekendUplift: 25,
+    capturedDaysAgo: 0,
+  },
+  {
+    name: 'Palm Grove Apartments (demo)',
+    city: 'Goa',
+    locality: 'Calangute',
+    propertyType: 'apartment',
+    bedrooms: 1,
+    baseRate: 4600,
+    weekendUplift: 15,
+    capturedDaysAgo: 1,
+  },
+  {
+    name: 'Baga Beach Studio (demo)',
+    city: 'Goa',
+    locality: 'Baga',
+    propertyType: 'apartment',
+    bedrooms: 2,
+    baseRate: 4200,
+    weekendUplift: 20,
+    capturedDaysAgo: 2,
+  },
+  {
+    name: 'Konkan Cottages (demo)',
+    city: 'Dapoli',
+    locality: 'Ladghar',
+    propertyType: 'cottage',
+    bedrooms: 1,
+    baseRate: 3200,
+    weekendUplift: 30,
+    capturedDaysAgo: 10,
+  },
 ];

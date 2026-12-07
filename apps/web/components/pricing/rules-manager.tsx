@@ -46,6 +46,7 @@ interface Draft {
   weightPercent: string;
   offsetPercent: string;
   maxAgeDays: string;
+  minSamples: string;
   minNights: string;
   maxGapNights: string;
 }
@@ -77,6 +78,7 @@ function draftOf(r?: PricingRule): Draft {
     weightPercent: str(c.weightPercent ?? 50),
     offsetPercent: str(c.offsetPercent ?? 0),
     maxAgeDays: str(c.maxAgeDays ?? 7),
+    minSamples: str(c.minSamples ?? 1),
     minNights: str(c.minNights),
     maxGapNights: str(c.maxGapNights),
   };
@@ -107,6 +109,7 @@ function bodyOf(d: Draft) {
       conditions.weightPercent = num(d.weightPercent);
       conditions.offsetPercent = num(d.offsetPercent);
       conditions.maxAgeDays = num(d.maxAgeDays);
+      conditions.minSamples = num(d.minSamples);
       break;
     case 'min_stay':
       conditions.minNights = num(d.minNights);
@@ -509,6 +512,11 @@ function RuleDialog({
                 'conditions.offsetPercent',
               )}
               {field('maxAgeDays', 'Ignore rates older than (days)', 'conditions.maxAgeDays')}
+              {field(
+                'minSamples',
+                'Only when at least this many listings have a recent rate',
+                'conditions.minSamples',
+              )}
             </>
           ) : null}
           {d.ruleType === 'min_stay' ? (
