@@ -16,7 +16,9 @@
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "e2e": "pnpm --filter @bloomstone/e2e e2e",
+    "load-test": "node scripts/load/load-test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

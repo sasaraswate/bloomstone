@@ -4,7 +4,7 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 13 complete (SaaS plans, limits and billing foundation).** Sign-up, workspaces, team and
+> **Status: playbook Prompt 14 complete (security review, QA and release candidate).** Sign-up, workspaces, team and
 > roles, property/unit management, email over SMTP, manual bookings with lifecycle,
 > payments and history, a central calendar with blocks and concurrency-tested
 > double-booking prevention, iCal calendar sync (dates only) with other sites,
@@ -15,6 +15,9 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 > mix, profit, CSV) with expenses, housekeeping tasks created from bookings, and SaaS plans
 > with trials, limits enforced in the database, a read-only mode after lapse, a super-admin
 > console and Razorpay in test mode only (no real charges; prices not set).
+> Prompt 14 added a security review ([findings](docs/SECURITY.md)), guest erasure, security
+> headers, a browser test suite, a load test, backup and restore checks, and Docker deployment
+> files. Nothing is deployed yet.
 > No OTA is connected and no live market data source is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
@@ -35,6 +38,10 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | [docs/HOUSEKEEPING.md](docs/HOUSEKEEPING.md)           | Checkout cleans from bookings, task flow, maintenance requests                     |
 | [docs/BILLING.md](docs/BILLING.md)                     | Plans, limits, trial and read-only mode, Razorpay test-mode setup, super-admin     |
 | [docs/EMAIL.md](docs/EMAIL.md)                         | Sending email over SMTP (Gmail and others), setup, security, test status           |
+| [docs/SECURITY.md](docs/SECURITY.md)                   | Security and privacy review: findings by severity, guest erasure                   |
+| [docs/TESTING.md](docs/TESTING.md)                     | Test suites, how to run them, latest results and load test                         |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)               | Staging and production setup, environment checklist, releases, rollback            |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md)               | Backups, restore checks, monitoring, background jobs, capacity                     |
 | [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
 | [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |
 

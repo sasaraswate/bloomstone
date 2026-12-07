@@ -281,7 +281,6 @@ function Cell({
         type="button"
         onClick={onClick}
         onFocus={onHover}
-        aria-label={label}
         aria-pressed={selected}
         className={cn(
           'relative flex h-16 w-full flex-col justify-between rounded-[4px] p-1 text-left text-[11px] leading-tight outline-none sm:h-[4.5rem] sm:p-1.5 sm:text-xs',
@@ -292,7 +291,9 @@ function Cell({
         )}
         style={{ backgroundColor: HEAT_STEPS[step], color: heatText(step) }}
       >
-        <span className="flex items-center justify-between gap-1">
+        {/* The full description is the button's name; the short visible text repeats it. */}
+        <span className="sr-only">{label}</span>
+        <span aria-hidden="true" className="flex items-center justify-between gap-1">
           <span className="font-medium">
             {dayNum === 1 || first
               ? new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC' }).format(
@@ -313,10 +314,12 @@ function Cell({
             ) : null}
           </span>
         </span>
-        <span className="font-semibold tabular-nums">{rupees(value)}</span>
-        <span className="flex items-center justify-between gap-1 opacity-90">
+        <span aria-hidden="true" className="font-semibold tabular-nums">
+          {rupees(value)}
+        </span>
+        <span aria-hidden="true" className="flex items-center justify-between gap-1 opacity-90">
           <span>{day.minStay > 1 ? `${day.minStay}n min` : ''}</span>
-          {day.held ? <span className="rounded-sm bg-black/25 px-1 text-white">Held</span> : null}
+          {day.held ? <span className="rounded-sm bg-black/70 px-1 text-white">Held</span> : null}
         </span>
       </button>
       <div

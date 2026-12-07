@@ -174,8 +174,12 @@ gains `trigger`, `events_skipped`, `not_modified` and `changes` (what each run c
   pricing logs, audit logs, invoices) are never cascaded.
 - **Append-only tables are kept indefinitely** for now. Planned retention (needs a decision
   before handling real guest data, India DPDP Act 2023):
-  - guest personal data: anonymise (name, phone, email, ID details) N months after checkout
-    on request or by policy, keeping the booking's financial record;
+  - guest personal data: **erasure on request is built** (migration 0011,
+    `guests.erased_at`, permission `privacy.manage`, [SECURITY.md](SECURITY.md#guest-erasure)):
+    name, contact, notes and messages mentioning the guest are cleared, the booking's
+    financial record is kept. Booking history and audit rows hold no free text, so nothing
+    personal is left in append-only tables. Automatic anonymisation N months after
+    checkout is still to decide;
   - `sync_logs`, `calendar_sync_runs`, `webhook_events`: purge after 90 days by a scheduled job;
   - `audit_logs`, `booking_events`, `pricing_logs`, invoices: keep at least 8 years
     (Indian accounting record-keeping), then archive.

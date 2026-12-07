@@ -34,6 +34,8 @@ export const guests = pgTable(
     phone: text('phone'),
     countryCode: text('country_code'),
     notes: text('notes'),
+    // Set when the guest's personal data was erased on request; the row stays for bookings.
+    erasedAt: timestamp('erased_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

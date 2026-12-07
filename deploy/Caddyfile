@@ -1,0 +1,21 @@
+# Caddy: HTTPS (automatic Let's Encrypt certificates), HSTS and the reverse proxy to the
+# web app. The web app forwards /api/v1/* to the API on the private network.
+# APP_DOMAIN comes from the environment, e.g. app.example.in or staging.example.in.
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	# Large bodies are refused before they reach the app (CSV imports are at most 2 MB).
+	request_body {
+		max_size 5MB
+	}
+	# Caddy sets X-Forwarded-For to the real client address (it ignores one sent by the
+	# client), which the API uses for rate limits with TRUST_PROXY=1.
+	reverse_proxy web:3000
+}

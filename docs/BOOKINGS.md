@@ -39,7 +39,9 @@ extranet (with the OTA's booking ID), and connectors will later use the same imp
   | checked_out, cancelled, no_show | none (closed)                  |
 
   Check-in is possible from the check-in date until the day before check-out (property time
-  zone); no-show only from the check-in date. Cancelling needs a reason.
+  zone); no-show only from the check-in date. Cancelling needs a reason. The reason is kept
+  on the booking only; the history records that one was given, so erasing a guest
+  ([SECURITY.md](SECURITY.md#guest-erasure)) can clear it.
 
 - **Editing:** open bookings can change everything. Checked-in: the unit and check-in date are
   fixed. Closed bookings: only guest details, notes and amounts. Moving to another unit needs a

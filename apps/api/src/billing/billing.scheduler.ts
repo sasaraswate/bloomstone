@@ -14,6 +14,7 @@ import { subscriptions } from '../db/schema/index.js';
 import { PLATFORM_DATABASE } from '../platform/tokens.js';
 import { BillingService } from './billing.service.js';
 import type { SubscriptionStatus } from './standing.js';
+import { safeErrorForLog } from '../common/logging/logging.js';
 
 const TICK_MS = 15 * 60_000;
 const DAY = 86_400_000;
@@ -60,7 +61,7 @@ export class BillingScheduler implements OnApplicationBootstrap, OnApplicationSh
     try {
       await this.sweep();
     } catch (e) {
-      this.logger.warn({ err: e instanceof Error ? e.message : String(e) }, 'billing sweep failed');
+      this.logger.warn({ error: safeErrorForLog(e) }, 'billing sweep failed');
     } finally {
       this.running = false;
     }

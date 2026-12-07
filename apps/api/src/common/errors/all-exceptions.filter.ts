@@ -8,6 +8,7 @@ import {
 import type { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
 import { ZodError } from 'zod';
+import { safeErrorForLog } from '../logging/logging.js';
 import { ApiError, ERROR_CODES, type ErrorBody, type ErrorCode } from './api-error.js';
 
 const STATUS_TO_CODE: Record<number, ErrorCode> = {
@@ -121,7 +122,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const { status, body } = toErrorBody(exception, requestId);
 
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
-      this.logger.error({ err: exception, code: body.error.code }, 'request failed');
+      this.logger.error(
+        { error: safeErrorForLog(exception), code: body.error.code },
+        'request failed',
+      );
     } else {
       this.logger.debug({ code: body.error.code, status }, 'request rejected');
     }

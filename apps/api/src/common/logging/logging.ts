@@ -68,3 +68,43 @@ export function loggerParams(env: Env): Params {
     },
   };
 }
+
+/**
+ * An error made safe to log. Drizzle's query errors carry the query PARAMETERS (guest
+ * names, phone numbers, encrypted values) in their message and a `params` property, and
+ * PostgreSQL errors carry row values in `detail`. Keep the query text, SQLSTATE,
+ * constraint and stack, never values.
+ */
+export function safeErrorForLog(e: unknown): Record<string, unknown> {
+  if (!(e instanceof Error)) return { type: typeof e, message: 'non-Error thrown' };
+  const out: Record<string, unknown> = { type: e.name, stack: undefined };
+  const query = (e as { query?: unknown }).query;
+  if (typeof query === 'string' && 'params' in e) {
+    out.message = 'Failed query';
+    out.query = query;
+  } else {
+    out.message = e.message;
+  }
+  // The stack starts with the (multi-line) message; keep only the frames.
+  out.stack = e.stack
+    ?.split('\n')
+    .filter((l) => /^\s+at /.test(l))
+    .join('\n');
+  const cause = (e as { cause?: unknown }).cause;
+  if (cause && typeof cause === 'object') {
+    const c = cause as Record<string, unknown>;
+    const pick = (k: string) => (typeof c[k] === 'string' ? c[k] : undefined);
+    out.cause = {
+      type: cause instanceof Error ? cause.name : typeof cause,
+      code: pick('code'),
+      // PostgreSQL's message names the constraint or column, not the row's values.
+      message: cause instanceof Error ? cause.message : undefined,
+      constraint: pick('constraint'),
+      table: pick('table'),
+      column: pick('column'),
+    };
+  }
+  const code = (e as { code?: unknown }).code;
+  if (typeof code === 'string') out.code = code;
+  return out;
+}

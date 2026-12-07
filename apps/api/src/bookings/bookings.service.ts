@@ -510,6 +510,7 @@ export class BookingsService {
             email: guest.email,
             phone: guest.phone,
             countryCode: guest.countryCode,
+            erasedAt: guest.erasedAt,
           }
         : null,
       channel: { key: channel!.key, name: channel!.name, kind: channel!.kind },
@@ -1058,7 +1059,7 @@ export class BookingsService {
       await addEvent(tx, actor.tenantId, b.id, actor.actorUserId, 'status_changed', {
         from: b.status,
         to,
-        payload: input.note ? { note: input.note } : null,
+        payload: null,
       });
       await this.audit(tx, actor, 'booking.status_changed', after!, { from: b.status, to });
       return this.view(tx, actor, b.id);
@@ -1085,9 +1086,11 @@ export class BookingsService {
       await addEvent(tx, actor.tenantId, b.id, actor.actorUserId, 'cancelled', {
         from: b.status,
         to: 'cancelled',
-        payload: { reason },
+        // The reason is free text that may name the guest. It stays on the booking (which a
+        // privacy erasure can clear), never in the append-only history.
+        payload: { reasonGiven: true },
       });
-      await this.audit(tx, actor, 'booking.cancelled', after!, { from: b.status, reason });
+      await this.audit(tx, actor, 'booking.cancelled', after!, { from: b.status });
       return this.view(tx, actor, b.id);
     });
   }

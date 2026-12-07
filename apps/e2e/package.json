@@ -1,0 +1,16 @@
+{
+  "name": "@bloomstone/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end browser tests against a running web app and API (docs/TESTING.md)",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.7"
+  }
+}

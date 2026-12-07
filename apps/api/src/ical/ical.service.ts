@@ -28,6 +28,7 @@ import type {
   CreateImportFeedInput,
   UpdateImportFeedInput,
 } from './schemas.js';
+import { safeErrorForLog } from '../common/logging/logging.js';
 
 /** How the API fetches a feed; tests replace it to serve local fixture files. */
 export type FeedFetcher = (url: string, opts: FetchOptions) => Promise<FetchResult>;
@@ -666,7 +667,7 @@ export class IcalService {
     const httpStatus = e instanceof FeedFetchError ? e.httpStatus : null;
     if (!(e instanceof FeedFetchError || e instanceof IcsParseError)) {
       this.logger.warn(
-        { err: e instanceof Error ? e.message : String(e), feedId: feed.id },
+        { error: safeErrorForLog(e), feedId: feed.id },
         'unexpected iCal sync error',
       );
     }
@@ -720,7 +721,7 @@ export class IcalService {
         await this.runSync(r.tenant_id, r.feed_id, 'scheduled');
       } catch (e) {
         this.logger.warn(
-          { feedId: r.feed_id, err: e instanceof Error ? e.message : String(e) },
+          { feedId: r.feed_id, error: safeErrorForLog(e) },
           'scheduled iCal sync crashed',
         );
       }

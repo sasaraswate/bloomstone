@@ -167,7 +167,9 @@ export const TRANSITION_TARGETS = [
   'no_show',
 ] as const;
 export const statusChangeSchema = z
-  .object({ status: z.enum(TRANSITION_TARGETS), note: optText(500) })
+  // No free-text note: history is append-only, so it must never hold text that could name a
+  // guest (a privacy erasure could not remove it). Use the booking's internal notes.
+  .object({ status: z.enum(TRANSITION_TARGETS) })
   .strict();
 export type StatusChangeInput = z.infer<typeof statusChangeSchema>;
 

@@ -29,6 +29,14 @@ describe('health endpoints (no database configured)', () => {
     const res = await request(app.getHttpServer()).get('/health');
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
+
+  it('sends security headers on every response', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/nothing-here');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['referrer-policy']).toBe('no-referrer');
+  });
 });
 
 describe('health endpoints (database unreachable)', () => {

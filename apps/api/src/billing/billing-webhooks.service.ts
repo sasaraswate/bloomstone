@@ -20,6 +20,7 @@ import { currentSubscription } from './billing-store.js';
 import { applyProviderEvent } from './provider-events.js';
 import { ProviderError, type PaymentProvider, type ProviderEvent } from './providers/provider.js';
 import { PAYMENT_PROVIDER } from './tokens.js';
+import { safeErrorForLog } from '../common/logging/logging.js';
 
 export type WebhookOutcome = 'applied' | 'ignored' | 'duplicate';
 
@@ -95,7 +96,7 @@ export class BillingWebhooksService {
         await provider.cancel(result.cancelOld, false);
       } catch (e) {
         this.logger.warn(
-          { err: e instanceof Error ? e.message : String(e), subscription: result.cancelOld },
+          { error: safeErrorForLog(e), subscription: result.cancelOld },
           'could not cancel the replaced provider subscription; cancel it in the provider dashboard',
         );
       }

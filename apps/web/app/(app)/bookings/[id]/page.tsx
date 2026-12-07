@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { BookingActions } from '@/components/bookings/booking-actions';
+import { EraseGuest } from '@/components/bookings/erase-guest';
 import { PaymentsSection } from '@/components/bookings/payments-section';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -44,6 +45,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
 
   const canWrite = hasPermission(me, 'bookings.write');
   const canRemovePayments = hasPermission(me, 'finance.write');
+  const canErase = hasPermission(me, 'privacy.manage');
   const tz = b.property.timeZone;
   const fmt = (v: string) => formatMoney(v, b.currency);
   const f = b.financials;
@@ -136,7 +138,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle as="h2">Stay</CardTitle>
@@ -214,6 +216,19 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 <p className="mb-1 text-xs font-medium text-muted-foreground">Internal notes</p>
                 <p className="whitespace-pre-wrap">{b.internalNotes}</p>
               </div>
+            ) : null}
+            {b.guest?.erasedAt ? (
+              <p className="mt-4 text-sm text-muted-foreground">
+                This guest’s personal data was erased on request on{' '}
+                {new Date(b.guest.erasedAt).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+                .
+              </p>
+            ) : b.guest && canErase ? (
+              <EraseGuest guestId={b.guest.id} guestName={b.guest.fullName} />
             ) : null}
           </CardContent>
         </Card>

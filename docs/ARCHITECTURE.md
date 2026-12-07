@@ -337,31 +337,35 @@ sequenceDiagram
 
 ---
 
-## 6. Deployment (target for pilot; finalised in Prompt 14)
+## 6. Deployment (finalised in Prompt 14, [DEPLOYMENT.md](DEPLOYMENT.md))
 
-- One VPS (India region), Docker Compose services: `caddy`, `web`, `api`, `worker`,
-  `postgres` (lean option) or managed PostgreSQL (safer option).
-- Environments: local (Docker Compose), staging (optional, same compose file), production.
+- One VPS (India region), Docker Compose (`deploy/docker-compose.prod.yml`): `caddy`, `web`,
+  `api`, `postgres` (lean option) or managed PostgreSQL (safer option). There is **no
+  separate worker**: background jobs run inside the API with `SKIP LOCKED` claims
+  ([OPERATIONS.md](OPERATIONS.md#background-jobs)).
+- Environments: local, staging (same Compose file, own domain and secrets), production.
 - Migrations run as an explicit release step with the owner role; the API runs with the app
-  role only (ADR 0002).
-- Nightly `pg_dump` to off-site object storage, 7–30 day retention; restore rehearsed before
-  beta.
-- Health check `/health`; uptime monitor (free tier); structured logs to disk with rotation.
+  role only (ADR 0002). Forward-only, expand then contract.
+- Daily `pg_dump` by the Compose `backup` service, checked and checksummed; restore checked
+  in CI. Off-site copy still to choose (SECURITY.md S-09).
+- Health checks `/health` and `/health/ready`; uptime monitor to set up (S-10); JSON logs
+  with rotation.
+- Nothing is deployed yet: the hosting provider is still open (PRD D-02).
 
 ## 7. Security summary
 
-| Concern          | Control                                                                                    |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| Tenant isolation | Membership-verified tenant context + PostgreSQL RLS + CI tests (ADR 0002)                  |
-| Authentication   | Better Auth sessions (HttpOnly, Secure, SameSite=Lax cookies), rate-limited auth endpoints |
-| Authorization    | Role → permission map, guard on every route, tests per role                                |
-| Input            | Zod validation at every boundary, CSV row-level validation                                 |
-| SSRF             | IP-range guard on resolution and redirects, protocol allow-list, timeouts, size caps       |
-| Webhooks         | Signature verification, timestamp tolerance, idempotency table                             |
-| Secrets          | Env/secret store only; pino redaction; audit redaction; no OTA passwords                   |
-| Transport        | HTTPS via Caddy, HSTS, security headers, CORS allow-list                                   |
-| Data protection  | Guest data minimisation, retention + deletion workflow (DPDP review before launch)         |
-| Supply chain     | Lockfile, `pnpm` build-script allow-list, licence and vulnerability checks in CI           |
+| Concern          | Control                                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| Tenant isolation | Membership-verified tenant context + PostgreSQL RLS + CI tests (ADR 0002)                                  |
+| Authentication   | Better Auth sessions (HttpOnly, Secure, SameSite=Lax cookies), rate-limited auth endpoints                 |
+| Authorization    | Role → permission map, guard on every route, tests per role                                                |
+| Input            | Zod validation at every boundary, CSV row-level validation                                                 |
+| SSRF             | IP-range guard on resolution and redirects, protocol allow-list, timeouts, size caps                       |
+| Webhooks         | Signature verification, event-id deduplication, out-of-date events ignored                                 |
+| Secrets          | Env/secret store only; pino redaction; audit redaction; no OTA passwords                                   |
+| Transport        | HTTPS via Caddy, HSTS, security headers, CORS allow-list                                                   |
+| Data protection  | Guest data minimisation, guest erasure on request, no free text in history; retention purge still to build |
+| Supply chain     | Lockfile, `pnpm` build-script allow-list, licence and vulnerability checks in CI                           |
 
 ## 8. Evolution path (only when evidence demands it)
 

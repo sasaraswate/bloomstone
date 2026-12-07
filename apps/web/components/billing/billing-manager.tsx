@@ -213,6 +213,14 @@ export function BillingManager({ data, canManage }: { data: BillingOverview; can
                 : !inTrial && !payable
                   ? 'Not available for online payment yet. Contact support.'
                   : null;
+            const buttonText =
+              busy === plan.code
+                ? 'Please wait…'
+                : isSelected
+                  ? 'Your plan'
+                  : inTrial
+                    ? 'Switch to this plan'
+                    : 'Subscribe';
             return (
               <Card key={plan.id} className={cn(isCurrent && 'border-primary')}>
                 <CardHeader>
@@ -265,15 +273,10 @@ export function BillingManager({ data, canManage }: { data: BillingOverview; can
                       type="button"
                       disabled={isSelected || Boolean(disabledReason) || busy === plan.code}
                       onClick={() => choose(plan)}
-                      aria-label={`${inTrial ? 'Switch to' : 'Subscribe to'} ${plan.name}, ${interval}`}
+                      // Starts with the visible text, so voice control can use what it shows.
+                      aria-label={`${buttonText}: ${plan.name}, ${interval}`}
                     >
-                      {busy === plan.code
-                        ? 'Please wait…'
-                        : isSelected
-                          ? 'Your plan'
-                          : inTrial
-                            ? 'Switch to this plan'
-                            : 'Subscribe'}
+                      {buttonText}
                       {!inTrial && payable && !isSelected ? (
                         <ExternalLinkIcon aria-hidden="true" />
                       ) : null}

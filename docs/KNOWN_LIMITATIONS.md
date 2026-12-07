@@ -1,8 +1,8 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: playbook Prompt 13 (2026-12-07).
+Kept current with every milestone. Last updated: playbook Prompt 14 (2026-12-07).
 
-## Current state (playbook Prompt 13)
+## Current state (playbook Prompt 14)
 
 - Working today: sign-up and workspaces, team and roles, properties and units, bookings with
   payments, the calendar, iCal sync (dates only), pricing recommendations, competitor rates,
@@ -31,8 +31,8 @@ Kept current with every milestone. Last updated: playbook Prompt 13 (2026-12-07)
   password-reset emails are not sent in production. Email verification is not enforced yet.
   Gmail limits sending to about 500 emails a day. The test-email rate limit is in memory.
 - Not built: social login, two-factor authentication, changing your email, deleting your
-  account, transferring the last owner role in one step (promote someone, then leave),
-  platform super-admin. Signing up with an email that already exists says so (small
+  account, transferring the last owner role in one step (promote someone, then leave).
+  Signing up with an email that already exists says so (small
   account-enumeration risk, accepted for the MVP).
 - Rate-limit counters are kept in memory: they reset when the API restarts and are per
   instance. Correct client IPs need a reverse proxy that sets `X-Forwarded-For` (Caddy in
@@ -42,11 +42,15 @@ Kept current with every milestone. Last updated: playbook Prompt 13 (2026-12-07)
   (except invitation links, which round-trip correctly).
 - Removing a member takes effect on their next request; their open browser tab still shows
   data already loaded until it refreshes.
-- Security headers (CSP, HSTS) are planned at the reverse proxy (Caddy) in Prompt 14; the API
-  only removes `X-Powered-By` today.
-- No committed end-to-end test suite yet; sign-up → onboarding → invite → roles → reset was
-  and the Prompt 5 property flows were checked with ad-hoc Playwright scripts (desktop 1280 px, mobile 390 px). A committed
-  Playwright suite arrives in Prompt 14.
+- **Release candidate, not deployed** ([SECURITY.md](SECURITY.md), [DEPLOYMENT.md](DEPLOYMENT.md)).
+  Open before real guest data: off-site backups (S-09, High) and an uptime monitor (S-10).
+  The Docker images are built and started in CI only; the full Compose stack has not run on
+  a real server. No two-factor sign-in (S-11). The CSP allows inline scripts (S-13).
+- A workspace cannot export all its data in one file, and users cannot delete their own
+  account (support does it). Raw channel messages and logs have no automatic purge (S-15).
+- The end-to-end suite ([TESTING.md](TESTING.md)) covers the main flows in Chromium only
+  (desktop and one phone size); Safari and Firefox are not tested. The load test ran on a
+  development machine, not the production server.
 - The pilot's 11 units exist only as **demo data** (`is_demo = true`, from the seed or the
   "Load sample inventory" button) with placeholder rates. The owner must edit names,
   addresses and rates (screens or CSV) before real use.
@@ -116,8 +120,8 @@ Kept current with every milestone. Last updated: playbook Prompt 13 (2026-12-07)
   accountant/viewer → read_only). Harmless now (only seed data existed); noted for anyone
   with an older local database.
 - Audit rows can never be deleted, and tenants with audit rows cannot be deleted
-  (`ON DELETE RESTRICT`). A data-retention / erasure process (India DPDP Act 2023) must be
-  designed before production use with real guest data; no real guest data is stored yet.
+  (`ON DELETE RESTRICT`). Guest erasure on request is built (Prompt 14); automatic
+  anonymisation after a retention period is not. No real guest data is stored yet.
 - DB integration tests are skipped (with a warning) when `TEST_DATABASE_*` variables are
   absent; CI sets `REQUIRE_DB_TESTS=1` so they can never be silently skipped there.
 - No deployment target or hosting has been chosen or paid for.

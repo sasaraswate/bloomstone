@@ -174,6 +174,8 @@ export interface Booking {
     email: string | null;
     phone: string | null;
     countryCode: string | null;
+    /** Set when the guest's personal data was erased on request. */
+    erasedAt: string | null;
   } | null;
   channel: Channel;
   externalBookingId: string | null;
@@ -345,8 +347,9 @@ export function describeEvent(e: BookingEvent): string {
     case 'status_changed':
       return `Status: ${e.fromStatus ? STATUS_LABELS[e.fromStatus] : '?'} → ${
         e.toStatus ? STATUS_LABELS[e.toStatus] : '?'
-      }${typeof p.note === 'string' ? ` (${p.note})` : ''}`;
+      }`;
     case 'cancelled':
+      // Older entries carried the reason; newer ones leave it on the booking (privacy).
       return `Cancelled${typeof p.reason === 'string' ? `: ${p.reason}` : ''}`;
     case 'financials_updated': {
       const a = p.after as { grossAmount?: string } | undefined;

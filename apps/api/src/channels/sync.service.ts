@@ -28,6 +28,7 @@ import {
 } from './adapters/types.js';
 import { ChannelsService } from './channels.service.js';
 import { JOB_LABELS, PUSH_DAYS, type JobType } from './schemas.js';
+import { safeErrorForLog } from '../common/logging/logging.js';
 
 const LEASE_SECONDS = 300;
 
@@ -93,10 +94,7 @@ export class ChannelSyncService {
       try {
         await this.runJob(r.tenant_id, r.job_id);
       } catch (e) {
-        this.logger.warn(
-          { jobId: r.job_id, err: e instanceof Error ? e.message : String(e) },
-          'channel job crashed',
-        );
+        this.logger.warn({ jobId: r.job_id, error: safeErrorForLog(e) }, 'channel job crashed');
       }
     }
     return rows.length;
