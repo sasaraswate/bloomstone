@@ -106,6 +106,13 @@ export async function populateTenant(db: Database, tenantId: string, userId: str
       .values({ tenantId, channelKey: 'mock', displayName: 'Mock' })
       .returning(),
   );
+  await db.insert(s.channelCredentials).values({
+    tenantId,
+    channelAccountId: account.id,
+    kind: 'api_key',
+    fieldKey: 'apiKey',
+    encryptedValue: 'v1.fixture.not-a-real-secret',
+  });
   const listing = await one(
     db
       .insert(s.channelListings)

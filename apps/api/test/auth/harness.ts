@@ -34,6 +34,7 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
     WEB_ORIGINS: ORIGIN,
     EMAIL_TRANSPORT: 'log',
     TRUST_PROXY: '1',
+    CHANNEL_SYNC_ENABLED: 'false',
     ...env,
   });
   const owner = createDatabase(ownerUrl!, { max: 2 });

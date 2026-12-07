@@ -84,6 +84,16 @@ const baseEnvSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  // Channel connectors: background worker for the sync queue (off in tests; tests run it
+  // directly). The mock connector is for development and tests and refused in production.
+  CHANNEL_SYNC_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
+  CHANNEL_MOCK_ENABLED: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true')),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   // Human-readable logs for local development only; production logs are JSON.
   LOG_PRETTY: z
@@ -175,6 +185,13 @@ export const envSchema = baseEnvSchema
         message: 'must not be enabled in production',
       });
     }
+    if (env.CHANNEL_MOCK_ENABLED) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CHANNEL_MOCK_ENABLED'],
+        message: 'the mock connector must not be enabled in production',
+      });
+    }
     if (!env.APP_PUBLIC_URL.startsWith('https://')) {
       ctx.addIssue({
         code: 'custom',
@@ -186,6 +203,8 @@ export const envSchema = baseEnvSchema
   .transform((env) => ({
     ...env,
     EMAIL_TRANSPORT: env.EMAIL_TRANSPORT ?? (env.NODE_ENV === 'production' ? 'none' : 'log'),
+    // Mock connector: on by default in development and tests, never in production.
+    CHANNEL_MOCK_ENABLED: env.CHANNEL_MOCK_ENABLED ?? env.NODE_ENV !== 'production',
   }));
 
 export type Env = z.infer<typeof envSchema>;

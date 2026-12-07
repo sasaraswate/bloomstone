@@ -15,7 +15,7 @@ export async function createTestApp(
     imports: [AppModule.register(env)],
     controllers: extraControllers,
   }).compile();
-  const app = moduleRef.createNestApplication({ bufferLogs: true });
+  const app = moduleRef.createNestApplication({ bufferLogs: true, rawBody: true });
   configureApp(app, env);
   await app.init();
   return app;

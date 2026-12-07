@@ -8,18 +8,18 @@ row-level security, triggers and exclusion constraints). Decisions: [ADR 0002](a
 
 ## 1. Conventions
 
-| Rule                       | Implementation                                                                                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary keys               | `uuid` (`gen_random_uuid()`); global catalogues (`channels`) use a stable text key                                                                 |
-| Tenant ownership           | Every tenant-owned table has `tenant_id uuid not null` and an RLS policy                                                                           |
-| Cross-tenant references    | Impossible: child → parent foreign keys are composite `(tenant_id, parent_id)` → parent `(tenant_id, id)`                                          |
-| Money                      | `numeric(14,2)` + `char(3)` currency on the same row. Never floats. Drizzle returns strings, e.g. `'9975.00'`                                      |
-| Stay dates                 | `date` in the property's local calendar (`properties.time_zone`, e.g. `Asia/Kolkata`); `check_out` is exclusive                                    |
-| Events / timestamps        | `timestamptz` (stored in UTC)                                                                                                                      |
-| Night ranges               | Generated `daterange` columns `[check_in, check_out)`, so "nights" = `check_out - check_in` and back-to-back stays do not overlap                  |
-| Status instead of deletion | Properties and units are **archived** (`status`, `archived_at`); bookings are **cancelled** (`status`, `cancelled_at`), never deleted              |
-| Secrets                    | Never stored. `channel_accounts.credential_ref` names a secret held outside the database; calendar export tokens are stored only as a SHA-256 hash |
-| Demo data                  | `tenants.is_demo`, `properties.is_demo`, `units.is_demo` flag seeded rows so they can be found and removed                                         |
+| Rule                       | Implementation                                                                                                                                                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary keys               | `uuid` (`gen_random_uuid()`); global catalogues (`channels`) use a stable text key                                                                                                                                                       |
+| Tenant ownership           | Every tenant-owned table has `tenant_id uuid not null` and an RLS policy                                                                                                                                                                 |
+| Cross-tenant references    | Impossible: child → parent foreign keys are composite `(tenant_id, parent_id)` → parent `(tenant_id, id)`                                                                                                                                |
+| Money                      | `numeric(14,2)` + `char(3)` currency on the same row. Never floats. Drizzle returns strings, e.g. `'9975.00'`                                                                                                                            |
+| Stay dates                 | `date` in the property's local calendar (`properties.time_zone`, e.g. `Asia/Kolkata`); `check_out` is exclusive                                                                                                                          |
+| Events / timestamps        | `timestamptz` (stored in UTC)                                                                                                                                                                                                            |
+| Night ranges               | Generated `daterange` columns `[check_in, check_out)`, so "nights" = `check_out - check_in` and back-to-back stays do not overlap                                                                                                        |
+| Status instead of deletion | Properties and units are **archived** (`status`, `archived_at`); bookings are **cancelled** (`status`, `cancelled_at`), never deleted                                                                                                    |
+| Secrets                    | Channel API keys/tokens only (never passwords), AES-256-GCM encrypted per field in `channel_credentials` (`credential_ref` = `chcred:<account id>`); values are never returned; calendar export tokens are stored only as a SHA-256 hash |
+| Demo data                  | `tenants.is_demo`, `properties.is_demo`, `units.is_demo` flag seeded rows so they can be found and removed                                                                                                                               |
 
 ## 2. Entity-relationship overview
 
@@ -47,6 +47,7 @@ erDiagram
   channel_accounts ||--o{ channel_listings : lists
   channel_listings ||--o{ channel_mappings : maps
   units ||--o{ channel_mappings : "mapped to"
+  channel_accounts ||--o{ channel_credentials : "secured by"
   channel_accounts ||--o{ sync_jobs : runs
   sync_jobs ||--o{ sync_logs : logs
   units ||--o{ calendar_feeds : "iCal import/export"
@@ -83,20 +84,20 @@ erDiagram
 
 ### Tables by module (49)
 
-| Module          | Tables                                                                                                                                          |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tenancy         | `tenants`, `users`, `tenant_memberships` (roles: owner, admin, manager, operations, read_only), `tenant_invitations`, `audit_logs`              |
-| Authentication  | `auth_sessions`, `auth_accounts` (password hashes), `auth_verifications` (reset tokens): auth role only, [ADR 0006](adr/0006-authentication.md) |
-| Billing         | `plans` (global), `subscriptions`, `invoices`                                                                                                   |
-| Properties      | `properties`, `units`, `amenities`, `property_amenities`, `unit_amenities`, `photos`, `rate_plans`                                              |
-| Channels        | `channels` (global), `channel_accounts`, `channel_listings`, `channel_mappings`, `sync_jobs`, `sync_logs`, `webhook_events`                     |
-| Calendar (iCal) | `calendar_feeds`, `calendar_sync_runs`                                                                                                          |
-| Bookings        | `guests`, `bookings`, `booking_financials`, `booking_tax_lines`, `booking_channel_refs`, `payments`, `booking_events`                           |
-| Inventory       | `inventory_blocks`, `inventory_claims`, `daily_availability`                                                                                    |
-| Pricing         | `pricing_profiles`, `pricing_rules`, `daily_prices`, `pricing_logs`                                                                             |
-| Market          | `competitor_properties`, `competitor_rates`, `market_data` (manual/CSV/licensed data only, never scraped)                                       |
-| Operations      | `expenses`, `housekeeping_tasks`, `maintenance_tasks`                                                                                           |
-| Notifications   | `notifications`, `tenant_email_settings` (workspace SMTP, password encrypted)                                                                   |
+| Module          | Tables                                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tenancy         | `tenants`, `users`, `tenant_memberships` (roles: owner, admin, manager, operations, read_only), `tenant_invitations`, `audit_logs`                 |
+| Authentication  | `auth_sessions`, `auth_accounts` (password hashes), `auth_verifications` (reset tokens): auth role only, [ADR 0006](adr/0006-authentication.md)    |
+| Billing         | `plans` (global), `subscriptions`, `invoices`                                                                                                      |
+| Properties      | `properties`, `units`, `amenities`, `property_amenities`, `unit_amenities`, `photos`, `rate_plans`                                                 |
+| Channels        | `channels` (global), `channel_accounts`, `channel_credentials`, `channel_listings`, `channel_mappings`, `sync_jobs`, `sync_logs`, `webhook_events` |
+| Calendar (iCal) | `calendar_feeds`, `calendar_sync_runs`                                                                                                             |
+| Bookings        | `guests`, `bookings`, `booking_financials`, `booking_tax_lines`, `booking_channel_refs`, `payments`, `booking_events`                              |
+| Inventory       | `inventory_blocks`, `inventory_claims`, `daily_availability`                                                                                       |
+| Pricing         | `pricing_profiles`, `pricing_rules`, `daily_prices`, `pricing_logs`                                                                                |
+| Market          | `competitor_properties`, `competitor_rates`, `market_data` (manual/CSV/licensed data only, never scraped)                                          |
+| Operations      | `expenses`, `housekeeping_tasks`, `maintenance_tasks`                                                                                              |
+| Notifications   | `notifications`, `tenant_email_settings` (workspace SMTP, password encrypted)                                                                      |
 
 Tables are created now so the data model is reviewed once; the API modules that use them
 arrive in later prompts.
@@ -111,7 +112,7 @@ arrive in later prompts.
 3. Policies compare `tenant_id = app_current_tenant_id()`. With no tenant set the function
    returns `NULL`, so **nothing** is visible or writable (fail closed).
 4. Policy kinds:
-   - **Standard** (37 tables, including `tenant_invitations`): `FOR ALL USING (...) WITH CHECK (...)`, which blocks reading,
+   - **Standard** (every other tenant table, including `tenant_invitations` and `channel_credentials`): `FOR ALL USING (...) WITH CHECK (...)`, which blocks reading,
      writing, and moving a row into another tenant.
    - **Read-only for the app** (`subscriptions`, `invoices`, `inventory_claims`): SELECT policy
      only. Billing rows are written by the platform (owner role / payment webhooks);
@@ -133,22 +134,22 @@ arrive in later prompts.
 
 ## 4. Rules the database enforces
 
-| Rule                                       | Mechanism                                                                                                                                                                                                         |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No double booking of a unit                | `inventory_claims` with `EXCLUDE USING gist (unit_id WITH =, nights WITH &&)`                                                                                                                                     |
-| Which records hold inventory               | Trigger-maintained claims: bookings in `confirmed`, `checked_in`, `checked_out`; active `owner`, `maintenance`, `hold` blocks. `pending`/`inquiry`/`cancelled` bookings and `external` (iCal) blocks do not claim |
-| Claims cannot be forged                    | Claims written only by `SECURITY DEFINER` trigger functions (fixed `search_path`, `EXECUTE` revoked from PUBLIC); the app role has no write policy                                                                |
-| Checkout after check-in                    | `check (check_out > check_in)`; reversed dates also fail building the generated range                                                                                                                             |
-| Rate bounds                                | `min_rate <= base_rate <= max_rate` on units                                                                                                                                                                      |
-| Booking money adds up                      | `gross = room_revenue + cleaning_fee + extra_fees - discount + tax`, `net = gross - ota_commission - payment_fees`; all components non-negative                                                                   |
-| Unit belongs to booking's property         | Composite FK `(tenant_id, property_id, unit_id)` → `units`                                                                                                                                                        |
-| External booking id unique                 | Per channel account; per channel when entered manually without an account                                                                                                                                         |
-| Account matches channel                    | Composite FK `(tenant_id, channel_account_id, channel_key)` → `channel_accounts`                                                                                                                                  |
-| One live subscription per tenant           | Partial unique index on `status in ('trialing','active','past_due')`                                                                                                                                              |
-| One default rate plan per unit             | Partial unique index                                                                                                                                                                                              |
-| One checkout clean per booking             | Partial unique index on `housekeeping_tasks`                                                                                                                                                                      |
-| Idempotent webhooks / jobs / notifications | Unique `(provider, event_id)`, `(tenant_id, idempotency_key)` on sync jobs, `(tenant_id, user_id, channel, dedupe_key)` on notifications                                                                          |
-| Append-only history                        | `booking_events`, `pricing_logs`, `audit_logs`: UPDATE, DELETE and TRUNCATE rejected by trigger for every role                                                                                                    |
+| Rule                                       | Mechanism                                                                                                                                                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No double booking of a unit                | `inventory_claims` with `EXCLUDE USING gist (unit_id WITH =, nights WITH &&)`                                                                                                                                               |
+| Which records hold inventory               | Trigger-maintained claims: bookings in `confirmed`, `checked_in`, `checked_out`; active `owner`, `maintenance`, `hold` blocks. `pending`/`inquiry`/`cancelled` bookings and `external` (iCal) blocks do not claim           |
+| Claims cannot be forged                    | Claims written only by `SECURITY DEFINER` trigger functions (fixed `search_path`, `EXECUTE` revoked from PUBLIC); the app role has no write policy                                                                          |
+| Checkout after check-in                    | `check (check_out > check_in)`; reversed dates also fail building the generated range                                                                                                                                       |
+| Rate bounds                                | `min_rate <= base_rate <= max_rate` on units                                                                                                                                                                                |
+| Booking money adds up                      | `gross = room_revenue + cleaning_fee + extra_fees - discount + tax`, `net = gross - ota_commission - payment_fees`; all components non-negative                                                                             |
+| Unit belongs to booking's property         | Composite FK `(tenant_id, property_id, unit_id)` → `units`                                                                                                                                                                  |
+| External booking id unique                 | Per channel account; per channel when entered manually without an account                                                                                                                                                   |
+| Account matches channel                    | Composite FK `(tenant_id, channel_account_id, channel_key)` → `channel_accounts`                                                                                                                                            |
+| One live subscription per tenant           | Partial unique index on `status in ('trialing','active','past_due')`                                                                                                                                                        |
+| One default rate plan per unit             | Partial unique index                                                                                                                                                                                                        |
+| One checkout clean per booking             | Partial unique index on `housekeeping_tasks`                                                                                                                                                                                |
+| Idempotent webhooks / jobs / notifications | Unique `(channel_account_id, event_id)` on webhook events (or `(provider, event_id)` before an account is known), `(tenant_id, idempotency_key)` on sync jobs, `(tenant_id, user_id, channel, dedupe_key)` on notifications |
+| Append-only history                        | `booking_events`, `pricing_logs`, `audit_logs`: UPDATE, DELETE and TRUNCATE rejected by trigger for every role                                                                                                              |
 
 Concurrency tests (parallel bookings racing for the same nights) are in
 `apps/api/test/calendar/calendar.test.ts` and `test/db/schema-rules.test.ts`.
