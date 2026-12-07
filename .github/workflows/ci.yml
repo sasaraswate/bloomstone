@@ -55,14 +55,13 @@ jobs:
       - name: Licence check
         run: node scripts/check-licences.mjs
       - name: Backup and restore check (test database)
+        # Runs in the postgres:16 image, with the same client tools as the Compose backup service.
         run: |
-          scripts/ops/backup.sh
-          ADMIN_URL=postgresql://postgres:postgres-ci-only@localhost:5432/postgres \
-          SOURCE_URL=$TEST_DATABASE_MIGRATION_URL \
-          scripts/ops/restore-check.sh "$(ls -t ci-backups/*.dump | head -1)"
-        env:
-          BACKUP_DATABASE_URL: ${{ env.TEST_DATABASE_MIGRATION_URL }}
-          BACKUP_DIR: ci-backups
+          docker run --rm --network host -v "$PWD:/w" -w /w \
+            -e BACKUP_DATABASE_URL="$TEST_DATABASE_MIGRATION_URL" -e BACKUP_DIR=ci-backups \
+            -e ADMIN_URL=postgresql://postgres:postgres-ci-only@localhost:5432/postgres \
+            -e SOURCE_URL="$TEST_DATABASE_MIGRATION_URL" \
+            postgres:16 bash -c 'scripts/ops/backup.sh && scripts/ops/restore-check.sh "$(ls -t ci-backups/*.dump | head -1)"'
 
   # Builds the production images (not pushed anywhere) so a broken Dockerfile fails CI.
   images:

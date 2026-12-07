@@ -22,6 +22,16 @@ stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 file="$dir/bloomstone-$stamp.dump"
 tmp="$file.partial"
 
+# A dump from a newer pg_dump can contain settings an older server cannot restore
+# (pg_dump 17 writes "SET transaction_timeout", unknown to PostgreSQL 16). Use the client
+# tools of the server's major version, as the Compose backup service (postgres:16) does.
+client_major="$(pg_dump --version | sed -E 's/[^0-9]*([0-9]+).*/\1/')"
+server_major="$(psql "$BACKUP_DATABASE_URL" -XAtqc 'show server_version_num' | cut -c1-2)"
+if [[ "$client_major" != "$server_major" ]]; then
+  echo "pg_dump is version $client_major but the server is version $server_major; use pg_dump $server_major" >&2
+  exit 1
+fi
+
 pg_dump --format=custom --compress=6 --no-password --file="$tmp" "$BACKUP_DATABASE_URL"
 # A dump that cannot be listed is not a backup.
 pg_restore --list "$tmp" >/dev/null

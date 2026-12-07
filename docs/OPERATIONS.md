@@ -13,6 +13,9 @@ rows.
   SHA-256 checksum next to it.
 - Local dumps older than `RETENTION_DAYS` (default 14) are deleted.
 - It exits non-zero on any failure.
+- It refuses to run when `pg_dump` is a different major version from the server. A newer
+  `pg_dump` writes settings an older server cannot restore. The Compose `backup` service
+  uses `postgres:16`, which matches.
 
 Run it daily from cron on the server. The `backup` service in the Compose file runs the
 script on the private network, so the database port never has to be published:
