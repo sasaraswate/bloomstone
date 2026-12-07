@@ -124,7 +124,10 @@ arrive in later prompts.
 5. The tenant id comes from the API's access guard after it verified the signed-in user's
    membership in that tenant (ADR 0006), never directly from the browser.
 6. Cross-tenant operations the app role needs (list my workspaces, create a workspace,
-   preview/accept an invitation) are narrow `SECURITY DEFINER` functions in migration 0005.
+   preview/accept an invitation) are narrow `SECURITY DEFINER` functions in migration 0005;
+   migration 0007 adds two for iCal: `app_claim_due_calendar_feeds` (scheduler: claim due
+   import feeds with `SKIP LOCKED` and a lease) and `app_export_feed_by_token` (public export
+   link: look up an active feed by token hash).
 7. Migrations, seeding and cross-tenant platform jobs use `bloomstone_owner`
    (`DATABASE_MIGRATION_URL`), whose credentials are never given to the request-serving process.
 
@@ -147,7 +150,13 @@ arrive in later prompts.
 | Idempotent webhooks / jobs / notifications | Unique `(provider, event_id)`, `(tenant_id, idempotency_key)` on sync jobs, `(tenant_id, user_id, channel, dedupe_key)` on notifications                                                                          |
 | Append-only history                        | `booking_events`, `pricing_logs`, `audit_logs`: UPDATE, DELETE and TRUNCATE rejected by trigger for every role                                                                                                    |
 
-Full concurrency tests (parallel bookings racing for the same nights) are part of Prompt 7.
+Concurrency tests (parallel bookings racing for the same nights) are in
+`apps/api/test/calendar/calendar.test.ts` and `test/db/schema-rules.test.ts`.
+
+iCal columns (migration 0007): `calendar_feeds.url` holds the import link **encrypted**;
+`url_host` (display), `url_fingerprint` (unique per unit among live feeds), `source_key`,
+`etag` / `last_modified` (conditional requests), `last_http_status`. `calendar_sync_runs`
+gains `trigger`, `events_skipped`, `not_modified` and `changes` (what each run changed).
 
 ## 5. Deletion, soft deletion and retention
 

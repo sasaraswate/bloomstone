@@ -55,6 +55,11 @@ Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
 - OTA channels (Airbnb, Booking.com, Agoda, MakeMyTrip, Expedia) are listed as
   `awaiting_partner_approval` with every capability off. Only `direct`, `manual`, `ical`
   (calendar-only) and a dev-only `mock` channel are usable.
+- **iCal sync is calendar-only** ([ICAL.md](ICAL.md)): it is tested with local fixture files
+  only; **no live Airbnb/Booking.com/other feed has been connected yet**. Sites read each
+  other's calendars on their own schedule, so overlapping bookings inside that gap are flagged,
+  not prevented. Repeating events (`RRULE`) are ignored. The scheduler runs inside the API
+  process (a separate worker comes later if needed).
 - Double-booking prevention is enforced by a database exclusion constraint and tested with
   concurrent requests ([CALENDAR.md](CALENDAR.md)). iCal (`external`) blocks are recorded but
   do not reserve nights, so an iCal conflict is detected and flagged, not prevented.

@@ -1,9 +1,11 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -21,9 +23,13 @@ export const feedStatus = pgEnum('calendar_feed_status', ['active', 'paused', 'e
 
 /**
  * iCal feeds, per unit. Calendar-only (ADR 0005): blocked dates, never rates or guests.
- * - import: `url` is the OTA's export URL. It often embeds a secret token, so it is treated
- *   as sensitive (redacted from logs/audit; encryption at rest planned in Prompt 8).
+ * - import: `url` holds the OTA's export URL **encrypted** (SecretBox, bound to the tenant);
+ *   it usually embeds a secret token. `url_host` is the plain host name for display and
+ *   `url_fingerprint` (SHA-256 of the normalised URL) stops the same feed being added twice.
  * - export: only a SHA-256 hash of our feed token is stored; the token is shown once.
+ * - source_key: the channel the calendar belongs to (airbnb, booking_com, ...). For an export
+ *   feed it names the site that will read it, so blocks imported from that site are not
+ *   echoed back to it.
  */
 export const calendarFeeds = pgTable(
   'calendar_feeds',
@@ -35,7 +41,13 @@ export const calendarFeeds = pgTable(
     direction: feedDirection('direction').notNull(),
     label: text('label').notNull(),
     url: text('url'),
+    urlHost: text('url_host'),
+    urlFingerprint: text('url_fingerprint'),
+    sourceKey: text('source_key'),
     exportTokenHash: text('export_token_hash'),
+    etag: text('etag'),
+    lastModified: text('last_modified'),
+    lastHttpStatus: integer('last_http_status'),
     status: feedStatus('status').notNull().default('active'),
     pollIntervalMinutes: integer('poll_interval_minutes').notNull().default(30),
     lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
@@ -62,6 +74,9 @@ export const calendarFeeds = pgTable(
       .on(t.exportTokenHash)
       .where(sql`${t.exportTokenHash} is not null`),
     index('calendar_feeds_due_idx').on(t.status, t.nextRunAt),
+    uniqueIndex('calendar_feeds_unit_url_key')
+      .on(t.tenantId, t.unitId, t.urlFingerprint)
+      .where(sql`${t.urlFingerprint} is not null and ${t.status} <> 'revoked'`),
     index('calendar_feeds_unit_idx').on(t.tenantId, t.unitId),
     check(
       'calendar_feeds_direction_fields',
@@ -91,6 +106,11 @@ export const calendarSyncRuns = pgTable(
     blocksUpdated: integer('blocks_updated').notNull().default(0),
     blocksRemoved: integer('blocks_removed').notNull().default(0),
     error: text('error'),
+    trigger: text('trigger').notNull().default('scheduled'),
+    eventsSkipped: integer('events_skipped').notNull().default(0),
+    notModified: boolean('not_modified').notNull().default(false),
+    /** What changed: [{action, uid, startDate, endDate}], capped at 200 entries. */
+    changes: jsonb('changes'),
   },
   (t) => [
     foreignKey({

@@ -59,6 +59,9 @@ describe('safeLogPath', () => {
     expect(safeLogPath('/api/v1/auth/reset-password/abcDEF123_-xyz?callbackURL=x')).toBe(
       '/api/v1/auth/reset-password/[REDACTED]',
     );
+    expect(safeLogPath('/api/v1/ical/AbCdEfGhIjKlMnOpQrStUvWxYz012345.ics')).toBe(
+      '/api/v1/ical/[REDACTED]',
+    );
     expect(safeLogPath('/api/v1/invitations/preview?token=secret')).toBe(
       '/api/v1/invitations/preview',
     );

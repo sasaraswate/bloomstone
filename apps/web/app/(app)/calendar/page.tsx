@@ -77,11 +77,16 @@ export default async function CalendarPage({
             Reservations, owner and maintenance blocks, and open nights for every unit.
           </p>
         </div>
-        {canBook ? (
-          <Button asChild>
-            <Link href="/bookings/new">New booking</Link>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link href="/calendar/sync">Calendar sync</Link>
           </Button>
-        ) : null}
+          {canBook ? (
+            <Button asChild>
+              <Link href="/bookings/new">New booking</Link>
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <SyncBanner data={data} />
@@ -231,8 +236,12 @@ function SyncBanner({ data }: { data: CalendarData }) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
-        No external calendars connected yet. iCal import (calendar-only) arrives in the next step;
-        until then this calendar shows only what is entered here.
+        <span>
+          No external calendars connected yet, so this calendar shows only what is entered here.{' '}
+          <Link href="/calendar/sync" className="underline">
+            Connect Airbnb, Booking.com or other calendars (iCal)
+          </Link>
+        </span>
       </p>
     );
   }
@@ -246,7 +255,10 @@ function SyncBanner({ data }: { data: CalendarData }) {
       <p className="flex items-center gap-2 text-sm text-success">
         <RefreshCwIcon className="size-4 shrink-0" aria-hidden="true" />
         {feeds.length} external calendar{feeds.length === 1 ? '' : 's'} up to date
-        {latest ? ` (oldest sync ${new Date(latest).toLocaleString('en-IN')})` : ''}.
+        {latest ? ` (oldest sync ${new Date(latest).toLocaleString('en-IN')})` : ''}.{' '}
+        <Link href="/calendar/sync" className="underline">
+          Manage
+        </Link>
       </p>
     );
   }
@@ -257,7 +269,10 @@ function SyncBanner({ data }: { data: CalendarData }) {
         {stale > 0 ? `${stale} not synced recently` : ''}
         {stale > 0 && failing > 0 ? '; ' : ''}
         {failing > 0 ? `${failing} failing` : ''}. Nights blocked on other sites may not show here
-        yet: check those extranets before confirming new stays.
+        yet: check those extranets before confirming new stays.{' '}
+        <Link href="/calendar/sync" className="underline">
+          Open calendar sync
+        </Link>
       </p>
       <ul className="mt-1 text-sm">
         {feeds

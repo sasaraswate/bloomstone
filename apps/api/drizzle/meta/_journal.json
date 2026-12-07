@@ -50,6 +50,13 @@
       "when": 1796395300170,
       "tag": "0006_tenant_email_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796618699042,
+      "tag": "0007_ical_sync",
+      "breakpoints": true
     }
   ]
 }

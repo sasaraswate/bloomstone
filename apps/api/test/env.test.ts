@@ -94,6 +94,17 @@ describe('loadEnv production and logging rules', () => {
     expect(loadEnv({}).EMAIL_TRANSPORT).toBe('log');
   });
 
+  it('iCal: background sync on by default; private-network feeds never allowed in production', () => {
+    expect(loadEnv({})).toMatchObject({
+      ICAL_SYNC_ENABLED: true,
+      ICAL_ALLOW_PRIVATE_NETWORK: false,
+    });
+    expect(loadEnv({ ICAL_ALLOW_PRIVATE_NETWORK: 'true' }).ICAL_ALLOW_PRIVATE_NETWORK).toBe(true);
+    expect(() => loadEnv({ ...PROD, ICAL_ALLOW_PRIVATE_NETWORK: 'true' })).toThrow(
+      /ICAL_ALLOW_PRIVATE_NETWORK/,
+    );
+  });
+
   it('defaults to no trusted proxies, rate limiting on and a 30-day trial', () => {
     const env = loadEnv({});
     expect([env.TRUST_PROXY, env.RATE_LIMIT_ENABLED, env.TRIAL_DAYS]).toEqual([0, true, 30]);

@@ -29,7 +29,7 @@ _Staying_ or _Free tonight_.
 | Booking: inquiry, pending                   | No               | Shown dashed; reported as "tentative" by `/availability`; cannot be confirmed over a held night |
 | Booking: cancelled, no-show                 | No               | Hidden by default; use the Status filter to show them                                           |
 | Block: owner stay, maintenance, hold        | Yes              | Conflict with confirmed stays both ways                                                         |
-| Block: external (iCal, Prompt 8)            | No               | Recorded and **flagged as a conflict** if it overlaps a held night                              |
+| Block: external (iCal import)               | No               | Recorded and **flagged as a conflict** if it overlaps a held night                              |
 
 ## How double booking is prevented
 
@@ -58,9 +58,10 @@ units, ignoring the status/source filters:
 - `external_overlap`: an iCal block overlaps a held night (another site sold those nights),
 - `closed_night`: a held stay covers a night that was later closed.
 
-`sync` lists the unit's iCal feeds (labels and status only; feed URLs are never returned).
-A feed is _stale_ when it has had no successful sync within 3 × its poll interval. Until
-iCal import ships (Prompt 8) the page says no external calendars are connected.
+`sync` lists the units' iCal import feeds (labels and status only; feed URLs are never
+returned). See [ICAL.md](ICAL.md).
+A feed is _stale_ when it has had no successful sync within 3 × its poll interval; a feed is
+_failing_ after 3 failed syncs in a row.
 
 ## API (`/api/v1`)
 
