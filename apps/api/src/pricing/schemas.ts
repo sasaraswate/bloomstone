@@ -53,6 +53,8 @@ const CONDITIONS = {
     weightPercent: z.number().min(0).max(100).default(50),
     offsetPercent: z.number().min(-50).max(50).default(0),
     maxAgeDays: z.number().int().min(1).max(60).default(7),
+    /** Fewest recent listings needed before the rule applies. */
+    minSamples: z.number().int().min(1).max(20).default(1),
   }),
   min_stay: z.object({
     minNights: z.number().int().min(1).max(30),

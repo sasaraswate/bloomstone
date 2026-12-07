@@ -88,7 +88,7 @@ describe('pricing display helpers', () => {
         }),
       ),
     ).toBe(
-      'imported rates under 7 days old: move 50% of the way to the market median −5%, at most ±15%',
+      'competitor rates under 7 days old: move 50% of the way to the market median −5%, at most ±15%',
     );
   });
 });

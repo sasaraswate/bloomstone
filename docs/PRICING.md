@@ -64,21 +64,23 @@ The explanation is built from the same steps, e.g.
 
 ### Rule types
 
-| Type             | Condition                                                                                  | Notes                                                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Day of week      | ISO weekdays of the night (Mon = 1 … Sun = 7)                                              | A night is the date it starts: Friday night = Fri                                                                                |
-| Season           | `MM-DD` to `MM-DD`, every year, can cross 31 Dec                                           |                                                                                                                                  |
-| Date range       | first and last night (inclusive)                                                           |                                                                                                                                  |
-| Local event      | first and last night (inclusive), entered by an admin                                      | Separate category from date range, so both can apply                                                                             |
-| Occupancy band   | `minPercent`–`maxPercent` of the property's units held that night                          | Held = confirmed/checked-in/checked-out stays and blocks. Single-unit properties are 0% or 100%                                  |
-| Lead time        | days between today (property time zone) and the night: `minDays` and/or `maxDays`          |                                                                                                                                  |
-| Competitor rates | imported rates for listings in the **same city**, latest observation per listing and night | Only when the unit has "use imported competitor rates" on and the newest rate is at most `maxAgeDays` old (default 7). See below |
-| Minimum stay     | `minNights`, optionally only for arrivals on given weekdays                                | Restriction, never changes price                                                                                                 |
-| Gap nights       | `maxGapNights`                                                                             | Restriction: a free gap of that length or less between two held stays gets minimum stay = gap length                             |
+| Type             | Condition                                                                                                    | Notes                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Day of week      | ISO weekdays of the night (Mon = 1 … Sun = 7)                                                                | A night is the date it starts: Friday night = Fri                                                                                                           |
+| Season           | `MM-DD` to `MM-DD`, every year, can cross 31 Dec                                                             |                                                                                                                                                             |
+| Date range       | first and last night (inclusive)                                                                             |                                                                                                                                                             |
+| Local event      | first and last night (inclusive), entered by an admin                                                        | Separate category from date range, so both can apply                                                                                                        |
+| Occupancy band   | `minPercent`–`maxPercent` of the property's units held that night                                            | Held = confirmed/checked-in/checked-out stays and blocks. Single-unit properties are 0% or 100%                                                             |
+| Lead time        | days between today (property time zone) and the night: `minDays` and/or `maxDays`                            |                                                                                                                                                             |
+| Competitor rates | entered or imported rates for active listings in the **same city**, latest observation per listing and night | Only when the unit has "use competitor rates" on and at least `minSamples` (default 1) listings have a rate at most `maxAgeDays` old (default 7). See below |
+| Minimum stay     | `minNights`, optionally only for arrivals on given weekdays                                                  | Restriction, never changes price                                                                                                                            |
+| Gap nights       | `maxGapNights`                                                                                               | Restriction: a free gap of that length or less between two held stays gets minimum stay = gap length                                                        |
 
 Adjustments: percent (−90% to +300%), fixed ₹ (± ₹1,00,000), or set price.
 
-**Competitor rule**: the target is the median of the imported rates × (1 + `offsetPercent`).
+<a id="competitor-rule"></a>**Competitor rule**: the target is the median of the **fresh** rates (captured at most
+`maxAgeDays` ago; stale ones are ignored) × (1 + `offsetPercent`). If fewer than `minSamples`
+listings have a fresh rate, the rule does not apply and the explanation says so.
 The rule moves `weightPercent` (default 50%) of the way from the base towards that target,
 capped at ± the rule's value (a maximum change, default suggestion 15–20%). Example: base
 ₹4,000, median ₹5,200, weight 50% → +15% → ₹4,600.
@@ -115,13 +117,12 @@ is shown in the web day panel (`GET /pricing/history`).
 
 ## Competitor rates
 
-Imported by CSV (`POST /pricing/competitor-rates`, template at
-`GET /pricing/competitor-rates/template`): `competitor_name, city, stay_date, nightly_rate`,
-optional `currency` (INR), `captured_on` (today) and `min_stay`. The whole file is validated
-first; nothing is saved if any row is wrong. Re-importing the same rows is a no-op. Rates must
-come from sources the user is allowed to use; **Bloomstone never reads OTA websites**. The
-pricing page always states that no live market data is connected and how old the imported
-rates are; competitor rules skip stale data.
+Since Prompt 10, competitor listings and rates are managed under **Pricing → Competitors**.
+You can enter them by hand or import them by CSV with a preview, and compare them under
+**Pricing → Market comparison**. See [MARKET.md](MARKET.md) for the CSV format, staleness,
+the comparison and the provider contract. Rates must come from sources the user is allowed
+to use; **Bloomstone never reads OTA websites**. The pricing page always states that no live
+market data is connected and how old the rates are. Competitor rules skip stale data.
 
 ## Permissions
 
@@ -135,8 +136,8 @@ rates.
 editable data: 11 rules (weekend +20%; peak 15 Dec–5 Jan +30%; monsoon 15 Jun–15 Sep −20%;
 a local festival 24–26 days ahead +25%; occupancy 0–30% −10% and 70–100% +15%; last minute
 0–3 days −10%; 60+ days ahead +5%; competitor weight 50% offset −5% cap 15%; weekend minimum
-stay 2 nights; gap nights ≤ 2), three fictional Goa competitor listings with 120 days of
-example rates, and switch the demo units to assisted mode with competitor rates on. Values
+stay 2 nights; gap nights ≤ 2), four fictional competitor listings with 120 days of
+example rates (three in Goa, plus one in Dapoli captured 10 days ago so it shows as stale), and switch the demo units to assisted mode with competitor rates on. Values
 are illustrative, not advice. It is idempotent (rules and listings matched by name).
 
 [`docs/samples/pricing-90-days.csv`](samples/pricing-90-days.csv) is a 90-day price
@@ -161,7 +162,7 @@ pnpm --filter @bloomstone/api pricing:sample 2026-12-07 G-101
 | `POST /pricing/apply`                                                                   | pricing.write        | Apply a previewed change (`expected` required)                                                                   |
 | `GET/POST /pricing/rules`, `PATCH /pricing/rules/:id`, `POST /pricing/rules/:id/delete` | read / pricing.write | Rules                                                                                                            |
 | `POST /pricing/sample`                                                                  | pricing.write        | Load demo pricing data                                                                                           |
-| `POST /pricing/competitor-rates` (text/csv), `GET …/summary`, `GET …/template`          | pricing.write / read | Competitor rates                                                                                                 |
+| Competitor listings, rates, CSV import, comparison                                      | see MARKET.md        | Moved to `/market/*` in Prompt 10                                                                                |
 
 ## Tests
 
@@ -171,8 +172,8 @@ pnpm --filter @bloomstone/api pricing:sample 2026-12-07 G-101
   nights, inactive rules and windows, missing data, determinism, overrides and expiry.
 - `apps/api/test/pricing/pricing.test.ts` (database): manual/assisted/automated modes,
   preview and apply with logs and audit, stale-preview refusal, overrides within min/max and
-  their expiry, minimum stay and quotes, competitor CSV import, CSV export, demo data,
+  their expiry, minimum stay and quotes, competitor rates in recommendations, CSV export, demo data,
   permissions and tenant isolation.
-- `apps/api/test/pricing/sample.test.ts`: the 90-day sample, competitor CSV validation,
+- `apps/api/test/pricing/sample.test.ts`: the 90-day sample,
   override expiry time.
 - `apps/web/lib/pricing.test.ts`: heatmap steps, week grid, rule descriptions.

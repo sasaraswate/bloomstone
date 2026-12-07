@@ -68,12 +68,19 @@ Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
   mark nights closed (data only).
 - **Pricing (Prompt 9):** minimum stays (rules, gap nights, by-hand) are shown on the price
   calendar and as a warning in booking quotes but are **not enforced** when a booking is
-  created. Competitor rates come only from CSV import (no live market data provider is
-  connected) and are matched by city name only. Occupancy is per property, so a single-unit
+  created. Occupancy is per property, so a single-unit
   property is always 0% or 100%. Automated mode is unavailable: no channel accepts rate
   updates, so approved prices are used in Bloomstone only (bookings, quotes, exports).
   Recommendations are recomputed on every view (fine at pilot scale, up to 186 nights per
   request). The heatmap has no dark-mode palette yet (the app has no dark mode).
+- **Market intelligence (Prompt 10):** competitor rates come only from manual entry and CSV
+  import. **No market-data provider is connected**, so there is no occupancy, ADR or RevPAR
+  data anywhere. The provider contract exists, but no provider is implemented. Listings are
+  matched to properties by exact city name, case-insensitive. There is no distance radius
+  yet, even though latitude/longitude can be stored. Rates in another currency are left out,
+  never converted. Bedrooms is the only comparability filter. Rates cannot be edited or
+  deleted one by one; switch a listing off instead. Staleness (7 days) is fixed for the
+  screens; rules have their own `maxAgeDays`.
 - Retention/purge jobs for logs and guest-data anonymisation are designed
   ([DATABASE.md §5](DATABASE.md#5-deletion-soft-deletion-and-retention)) but not implemented.
 - Migration `0002` renames membership roles (staff/housekeeper → operations,

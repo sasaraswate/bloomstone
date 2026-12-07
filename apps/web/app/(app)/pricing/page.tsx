@@ -1,4 +1,11 @@
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, ListChecksIcon } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  LineChartIcon,
+  ListChecksIcon,
+  UsersIcon,
+} from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -70,7 +77,17 @@ export default async function PricingPage({
           </Button>
           <Button asChild variant="outline">
             <Link href="/pricing/rules">
-              <ListChecksIcon aria-hidden="true" /> Rules and competitor rates
+              <ListChecksIcon aria-hidden="true" /> Rules
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/pricing/market">
+              <LineChartIcon aria-hidden="true" /> Market comparison
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/pricing/competitors">
+              <UsersIcon aria-hidden="true" /> Competitors
             </Link>
           </Button>
         </div>
@@ -80,11 +97,14 @@ export default async function PricingPage({
         <strong>Recommendations use your own rules and data only.</strong> No live market data
         source is connected.{' '}
         {comp.listings > 0
-          ? `Competitor rates come from ${comp.listings} listing${comp.listings === 1 ? '' : 's'} in ${data.unit.city} that you imported${
+          ? `Competitor rates come from ${comp.listings} listing${comp.listings === 1 ? '' : 's'} in ${data.unit.city} that your team entered or imported${
               comp.newestCapturedOn ? ` (newest captured ${comp.newestCapturedOn})` : ''
             }${comp.fresh ? '' : '; they are more than 7 days old, so competitor rules skip them'}.`
-          : `No competitor rates imported for ${data.unit.city}.`}{' '}
-        Prices change here only when someone applies them, and nothing is sent to Airbnb,
+          : `No competitor rates for ${data.unit.city} yet.`}{' '}
+        <Link href="/pricing/market" className="underline">
+          Compare with the market
+        </Link>
+        . Prices change here only when someone applies them, and nothing is sent to Airbnb,
         Booking.com or any other site: no connected channel accepts rate updates yet.
       </Alert>
 

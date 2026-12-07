@@ -13,6 +13,7 @@ import { BookingsModule } from './bookings/bookings.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
 import { DatabaseModule } from './db/database.module.js';
 import { IcalModule } from './ical/ical.module.js';
+import { MarketModule } from './market/market.module.js';
 import { PricingModule } from './pricing/pricing.module.js';
 import { HealthController } from './health/health.controller.js';
 import { EmailModule } from './email/email.module.js';
@@ -48,6 +49,7 @@ export class AppModule {
         CalendarModule,
         IcalModule,
         PricingModule,
+        MarketModule,
       ],
       controllers: [HealthController],
       providers: [

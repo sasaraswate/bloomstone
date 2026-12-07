@@ -757,12 +757,18 @@ function DayDetail({ day, unitId }: { day: PriceDay; unitId: string }) {
             </dd>
           </div>
           <div className="col-span-2">
-            <dt className="text-xs text-muted-foreground">Competitor rates (imported)</dt>
+            <dt className="text-xs text-muted-foreground">
+              Competitor rates (entered or imported)
+            </dt>
             <dd>
               {day.competitor
                 ? `median ${rupees(day.competitor.median)} from ${day.competitor.samples} listing${
                     day.competitor.samples === 1 ? '' : 's'
-                  }, captured ${day.competitor.ageDays} day${day.competitor.ageDays === 1 ? '' : 's'} ago`
+                  }, newest captured ${day.competitor.ageDays} day${day.competitor.ageDays === 1 ? '' : 's'} ago${
+                    day.competitor.staleSamples
+                      ? ` (${day.competitor.staleSamples} stale, ignored by rules)`
+                      : ''
+                  }`
                 : 'none for this night'}
             </dd>
           </div>
