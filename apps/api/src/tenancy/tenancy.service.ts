@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { assignableRoles, type Role } from '../auth/permissions.js';
-import { MAILER, type Mailer } from '../auth/mailer.js';
+import { EmailSettingsService } from '../email/email-settings.service.js';
 import { ApiError } from '../common/errors/api-error.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
@@ -46,7 +46,7 @@ export class TenancyService {
   constructor(
     private readonly repo: TenancyRepository,
     @Inject(ENV) private readonly env: Env,
-    @Inject(MAILER) private readonly mailer: Mailer,
+    private readonly email: EmailSettingsService,
   ) {}
 
   listUserTenants(userId: string): Promise<UserTenant[]> {
@@ -306,13 +306,18 @@ export class TenancyService {
       return { invitation: invitation!, workspaceName: t?.name ?? 'a workspace' };
     });
 
-    await this.mailer.send({
+    const delivery = await this.email.sendForTenant(actor, {
       to: email,
       subject: `You are invited to ${result.workspaceName} on Bloomstone`,
       text: `You have been invited to join ${result.workspaceName} as ${role}.\n\nAccept the invitation (valid for ${INVITATION_DAYS} days): ${inviteUrl}`,
     });
     const { tokenHash: _omit, ...invitation } = result.invitation;
-    return { invitation, inviteUrl, emailSent: this.mailer.delivers };
+    return {
+      invitation,
+      inviteUrl,
+      emailSent: delivery.delivered,
+      emailError: delivery.error ?? null,
+    };
   }
 
   async revokeInvitation(actor: Actor, id: string) {

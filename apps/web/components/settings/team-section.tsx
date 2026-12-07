@@ -28,7 +28,12 @@ export function TeamSection({
   const role = me.currentWorkspace!.role;
   const canManage = hasPermission(me, 'members.manage');
   const [msg, setMsg] = useState<{ variant: 'error' | 'success'; text: string }>();
-  const [link, setLink] = useState<{ url: string; email: string; emailSent: boolean }>();
+  const [link, setLink] = useState<{
+    url: string;
+    email: string;
+    emailSent: boolean;
+    emailError: string | null;
+  }>();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -56,11 +61,14 @@ export function TeamSection({
     setLink(undefined);
     setCopied(false);
     try {
-      const res = await api<{ inviteUrl: string; emailSent: boolean }>('/invitations', {
-        method: 'POST',
-        body: { email, role: String(f.get('role')) },
-      });
-      setLink({ url: res.inviteUrl, email, emailSent: res.emailSent });
+      const res = await api<{ inviteUrl: string; emailSent: boolean; emailError: string | null }>(
+        '/invitations',
+        {
+          method: 'POST',
+          body: { email, role: String(f.get('role')) },
+        },
+      );
+      setLink({ url: res.inviteUrl, email, emailSent: res.emailSent, emailError: res.emailError });
       form.reset();
       router.refresh();
     } catch (err) {
@@ -207,8 +215,10 @@ export function TeamSection({
                 <p>
                   Invitation created for {link.email}.{' '}
                   {link.emailSent
-                    ? 'An email is on its way.'
-                    : 'Email sending is not set up yet, so share this link with them yourself:'}
+                    ? 'An email is on its way. You can also share this link:'
+                    : link.emailError
+                      ? `The email could not be sent (${link.emailError}) Share this link with them yourself:`
+                      : 'Email sending is not set up yet, so share this link with them yourself:'}
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   <Input

@@ -89,9 +89,9 @@ membership, trial subscription, audit row; max 10 owned workspaces per user),
 
 - No vendor lock-in or extra monthly cost; user data stays in our database (DPDP Act).
 - We own upgrades and security patches for the library (`pnpm audit`, pinned version).
-- No email provider yet: in development auth emails are written to the API log; in
-  production password-reset emails are **not sent** until a provider is chosen
-  (notifications milestone). Email verification is therefore not enforced yet.
+- Email is sent over SMTP (any provider, e.g. Gmail; [EMAIL.md](../EMAIL.md)). In
+  production password-reset emails are **not sent** until the system SMTP server is
+  configured. Email verification is not enforced yet.
 - Rate-limit counters are in memory: they reset on restart and are per API instance. Fine
   for the single-server MVP; move to database or Redis storage before running several
   instances.

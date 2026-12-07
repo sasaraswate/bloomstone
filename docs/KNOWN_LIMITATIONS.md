@@ -1,13 +1,21 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: playbook Prompt 5 (2026-12-04).
+Kept current with every milestone. Last updated: playbook Prompt 6 (2026-12-04).
 
-## Current state (playbook Prompt 5)
+## Current state (playbook Prompt 6)
 
 - Working today: sign-up, sign-in, sign-out, password reset, workspace onboarding,
   workspace switcher, business settings, team (roles, invitations, removal), and property
-  and unit management ([PROPERTIES.md](PROPERTIES.md)). Bookings, calendar, channels,
-  pricing and reports are still labelled placeholders.
+  and unit management ([PROPERTIES.md](PROPERTIES.md)), reservations with payments and
+  history ([BOOKINGS.md](BOOKINGS.md)). Calendar, channels, pricing and reports are still
+  labelled placeholders.
+- **Bookings:** no OTA is connected, so OTA bookings are typed in by hand (with the OTA's
+  booking ID, which prevents duplicates). No calendar view yet (Prompt 7). Minimum stay,
+  closed-to-arrival and owner/maintenance blocks are not checked when booking yet (Prompt 7).
+  One tax line per booking can be entered in the form (the API accepts up to 5). The booking
+  form lists at most 100 active units. Payment dates entered as a day are stored at noon
+  India time. No guest messaging, invoices or receipts yet. Cancellation fees are entered as
+  an extra fee by hand; there are no cancellation policies.
 - **Photos are placeholders**: captions, order and the unit they show are stored, but no
   image files can be uploaded until object storage is chosen (a cost decision).
 - Amenities can be added but not renamed or removed yet; rate plans are created
@@ -18,11 +26,11 @@ Kept current with every milestone. Last updated: playbook Prompt 5 (2026-12-04).
   columns as text.
 - Searching is a simple contains-match (no fuzzy search) and the unit list on a property page
   is not paginated (a property can have at most a few hundred units in practice).
-- **No email provider is integrated.** Development writes auth emails (with their links) to
-  the API log. In production (`EMAIL_TRANSPORT=none`) **password-reset emails are not sent**,
-  so a user who forgets their password cannot recover it without support; invitations still
-  work through the copyable link. Email verification is not enforced for the same reason.
-  An email provider (with its cost) is proposed in the notifications milestone.
+- **Email is SMTP only** ([EMAIL.md](EMAIL.md)). Delivery through a real Gmail / Outlook /
+  Zoho account has **not been tested** (no real credentials were available); it is tested
+  against a local SMTP server. Until the server's system email is set (`EMAIL_TRANSPORT=smtp`)
+  password-reset emails are not sent in production. Email verification is not enforced yet.
+  Gmail limits sending to about 500 emails a day. The test-email rate limit is in memory.
 - Not built: social login, two-factor authentication, changing your email, deleting your
   account, transferring the last owner role in one step (promote someone, then leave),
   platform super-admin. Signing up with an email that already exists says so (small
@@ -47,9 +55,12 @@ Kept current with every milestone. Last updated: playbook Prompt 5 (2026-12-04).
 - OTA channels (Airbnb, Booking.com, Agoda, MakeMyTrip, Expedia) are listed as
   `awaiting_partner_approval` with every capability off. Only `direct`, `manual`, `ical`
   (calendar-only) and a dev-only `mock` channel are usable.
-- Double-booking prevention is enforced by a database exclusion constraint and tested for
-  sequential operations; concurrent-request tests come in Prompt 7. iCal (`external`) blocks
-  are recorded but do not reserve nights, so an iCal conflict is detectable, not prevented.
+- Double-booking prevention is enforced by a database exclusion constraint and tested with
+  concurrent requests ([CALENDAR.md](CALENDAR.md)). iCal (`external`) blocks are recorded but
+  do not reserve nights, so an iCal conflict is detected and flagged, not prevented.
+- Calendar: no drag-and-drop; at most 62 days and 200 units per view; minimum stay and
+  closed-to-arrival/departure rules are stored but not yet enforced (Prompt 9 pricing); there
+  is no screen yet to mark nights closed (data only).
 - Retention/purge jobs for logs and guest-data anonymisation are designed
   ([DATABASE.md §5](DATABASE.md#5-deletion-soft-deletion-and-retention)) but not implemented.
 - Migration `0002` renames membership roles (staff/housekeeper → operations,

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { WorkspaceForm } from '@/components/auth/workspace-form';
+import { EmailSection, type EmailSettingsResponse } from '@/components/settings/email-section';
 import { LeaveWorkspace } from '@/components/settings/leave-workspace';
 import { ProfileSection } from '@/components/settings/profile-section';
 import { TeamSection } from '@/components/settings/team-section';
@@ -18,14 +19,15 @@ export default async function SettingsPage() {
   const me = await getMe();
   if (!me?.currentWorkspace) redirect('/login');
   const canManage = hasPermission(me, 'members.manage');
-  const [workspace, { members }, invitations] = await Promise.all([
+  const canEdit = hasPermission(me, 'workspace.update');
+  const [workspace, { members }, invitations, email] = await Promise.all([
     apiServer<Workspace>('/workspace'),
     apiServer<{ members: Member[] }>('/members'),
     canManage
       ? apiServer<{ invitations: Invitation[] }>('/invitations').then((r) => r.invitations)
       : Promise.resolve([] as Invitation[]),
+    canEdit ? apiServer<EmailSettingsResponse>('/email-settings') : Promise.resolve(null),
   ]);
-  const canEdit = hasPermission(me, 'workspace.update');
 
   return (
     <div className="flex flex-col gap-6">
@@ -79,6 +81,21 @@ export default async function SettingsPage() {
           <TeamSection me={me} members={members} invitations={invitations} />
         </CardContent>
       </Card>
+
+      {email ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Email</CardTitle>
+            <CardDescription>
+              Send workspace emails (such as team invitations) from your own account: Gmail, Google
+              Workspace, Outlook, Zoho or any SMTP server.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <EmailSection initial={email} myEmail={me.user.email} />
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>

@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { webEnv } from '@/lib/env.server';
 import { hasPermission } from '@/lib/me';
 import { apiServer, getMe } from '@/lib/me.server';
+import type { BookingSummary } from '@/lib/bookings';
 import { UNIT_TYPE_LABELS, type InventorySummary } from '@/lib/properties';
 import { NAV_ITEMS } from '@/lib/nav';
 import { getSystemStatus, type ServiceState } from '@/lib/system-status';
@@ -38,7 +39,7 @@ function StatusRow({ label, state }: { label: string; state: ServiceState }) {
 }
 
 /** Sections that are working (the rest are placeholders until their milestone). */
-const BUILT = new Set(['/properties', '/settings']);
+const BUILT = new Set(['/properties', '/bookings', '/calendar', '/settings']);
 
 function Stat({
   label,
@@ -74,10 +75,13 @@ export default async function DashboardPage() {
   // Rendered in parallel with the layout's redirect: check before tenant-scoped calls.
   const me = await getMe();
   if (!me?.currentWorkspace) redirect('/login');
-  const [status, inventory] = await Promise.all([
+  const [status, inventory, today] = await Promise.all([
     getSystemStatus(webEnv().API_INTERNAL_URL),
     hasPermission(me, 'properties.read')
       ? apiServer<InventorySummary>('/properties/summary')
+      : Promise.resolve(null),
+    hasPermission(me, 'bookings.read')
+      ? apiServer<BookingSummary>('/bookings/summary')
       : Promise.resolve(null),
   ]);
   const modules = NAV_ITEMS.filter((i) => i.href !== '/dashboard');
@@ -87,9 +91,42 @@ export default async function DashboardPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
         <p className="text-sm text-muted-foreground">
-          Inventory at a glance. Booking, arrival and task figures arrive with their modules.
+          Today&apos;s stays and your inventory at a glance.
         </p>
       </div>
+
+      {today ? (
+        <section aria-label="Today" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat
+            label="Arrivals today"
+            value={today.arrivals}
+            note="Confirmed check-ins"
+            href="/bookings"
+          />
+          <Stat
+            label="Departures today"
+            value={today.departures}
+            note="Check-outs"
+            href="/bookings"
+          />
+          <Stat
+            label="In house"
+            value={today.inHouse}
+            note="Checked in now"
+            href="/bookings?status=checked_in"
+          />
+          <Stat
+            label="Next 30 days"
+            value={today.upcoming30Days}
+            note={
+              today.awaitingConfirmation
+                ? `${today.awaitingConfirmation} awaiting confirmation`
+                : 'Confirmed arrivals'
+            }
+            href="/bookings"
+          />
+        </section>
+      ) : null}
 
       {inventory ? (
         <section aria-label="Inventory" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

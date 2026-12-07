@@ -9,8 +9,11 @@ import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
 import { loggerParams } from './common/logging/logging.js';
 import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
+import { BookingsModule } from './bookings/bookings.module.js';
+import { CalendarModule } from './calendar/calendar.module.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { EmailModule } from './email/email.module.js';
 import { PropertiesModule } from './properties/properties.module.js';
 import { TenancyModule } from './tenancy/tenancy.module.js';
 
@@ -36,8 +39,11 @@ export class AppModule {
           skipIf: () => !env.RATE_LIMIT_ENABLED,
         }),
         AuthModule,
+        EmailModule,
         TenancyModule,
         PropertiesModule,
+        BookingsModule,
+        CalendarModule,
       ],
       controllers: [HealthController],
       providers: [
