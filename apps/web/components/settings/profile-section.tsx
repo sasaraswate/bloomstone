@@ -66,7 +66,7 @@ export function ProfileSection({ me }: { me: Me }) {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
       <form onSubmit={saveName} className="flex flex-col gap-4">
         <h3 className="font-medium">Your details</h3>
         {nameMsg ? <Alert variant={nameMsg.variant}>{nameMsg.text}</Alert> : null}

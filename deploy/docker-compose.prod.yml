@@ -1,0 +1,88 @@
+# Production / staging stack on one server (docs/DEPLOYMENT.md). Only Caddy is published;
+# the web app, API and database are reachable on the private network only, which the
+# API's rate limiting relies on (TRUST_PROXY=1 trusts exactly one hop).
+#
+#   cp deploy/compose.env.example deploy/.env      # compose settings, then fill in
+#   cp deploy/api.env.example deploy/api.env       # API settings, then fill in
+#   docker compose -f deploy/docker-compose.prod.yml up -d --build
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: '20m', max-file: '5' }
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    logging: *logging
+
+  web:
+    build: { context: .., dockerfile: deploy/web.Dockerfile }
+    image: bloomstone-web:${RELEASE:-latest}
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:4000
+    depends_on:
+      api: { condition: service_healthy }
+    logging: *logging
+
+  api:
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    image: bloomstone-api:${RELEASE:-latest}
+    restart: unless-stopped
+    env_file: api.env
+    environment:
+      NODE_ENV: production
+      PORT: '4000'
+      TRUST_PROXY: '1'
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+  # Remove this service when using a managed PostgreSQL, and point the URLs at it instead.
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../scripts/db/bootstrap.sql:/bootstrap/bootstrap.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+  # Daily backup (docs/OPERATIONS.md): runs scripts/ops/backup.sh on the private network.
+  #   docker compose -f deploy/docker-compose.prod.yml run --rm backup
+  backup:
+    image: postgres:16
+    profiles: [ops]
+    environment:
+      BACKUP_DATABASE_URL: ${BACKUP_DATABASE_URL:-}
+      BACKUP_DIR: /backups
+      RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    volumes:
+      - ../scripts/ops:/ops:ro
+      - ${BACKUP_HOST_DIR:-/var/backups/bloomstone}:/backups
+    entrypoint: ['/ops/backup.sh']
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pgdata:

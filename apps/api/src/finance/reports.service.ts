@@ -125,7 +125,9 @@ export class ReportsService {
           select u.*, g.d::date as d
             from u, generate_series(${s.from}::date, ${s.to}::date, interval '1 day') as g(d)
            where u.archived_on is null or g.d::date < u.archived_on
-        ), k as (
+        ), k as materialized (
+          -- MATERIALIZED: computed once per unit-night. Inlined, the CASE below would run the
+          -- correlated subqueries again for every reference (20x slower; docs/TESTING.md).
           select un.d, un.property_id,
                  exists (
                    select 1 from bookings b

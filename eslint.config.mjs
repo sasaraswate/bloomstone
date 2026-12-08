@@ -33,5 +33,10 @@ export default tseslint.config(
     files: ['apps/web/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser } },
   },
+  {
+    // Command-line scripts report on stdout.
+    files: ['scripts/**/*.mjs'],
+    rules: { 'no-console': 'off' },
+  },
   prettier,
 );

@@ -8,6 +8,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { ChannelSyncService } from './sync.service.js';
+import { safeErrorForLog } from '../common/logging/logging.js';
 
 const TICK_MS = 30_000;
 
@@ -63,10 +64,7 @@ export class ChannelSyncScheduler implements OnApplicationBootstrap, OnApplicati
         await this.sync.drain(5);
       } while (this.again);
     } catch (e) {
-      this.logger.warn(
-        { err: e instanceof Error ? e.message : String(e) },
-        'channel sync tick failed',
-      );
+      this.logger.warn({ error: safeErrorForLog(e) }, 'channel sync tick failed');
     } finally {
       this.running = false;
     }

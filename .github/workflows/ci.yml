@@ -50,3 +50,99 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Dependency audit (fails on high or critical)
+        run: pnpm audit --prod --audit-level high
+      - name: Licence check
+        run: node scripts/check-licences.mjs
+      - name: Backup and restore check (test database)
+        # Runs in the postgres:16 image, with the same client tools as the Compose backup service.
+        run: |
+          docker run --rm --network host -v "$PWD:/w" -w /w \
+            -e BACKUP_DATABASE_URL="$TEST_DATABASE_MIGRATION_URL" -e BACKUP_DIR=ci-backups \
+            -e ADMIN_URL=postgresql://postgres:postgres-ci-only@localhost:5432/postgres \
+            -e SOURCE_URL="$TEST_DATABASE_MIGRATION_URL" \
+            postgres:16 bash -c 'scripts/ops/backup.sh && scripts/ops/restore-check.sh "$(ls -t ci-backups/*.dump | head -1)"'
+
+  # Builds the production images (not pushed anywhere) so a broken Dockerfile fails CI.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/api.Dockerfile -t bloomstone-api:ci .
+      - run: docker build -f deploy/web.Dockerfile -t bloomstone-web:ci .
+      - name: Images start and answer
+        run: |
+          docker run --rm -d --name api -e NODE_ENV=development -p 4000:4000 bloomstone-api:ci
+          docker run --rm -d --name web -e API_INTERNAL_URL=http://localhost:4000 -p 3000:3000 bloomstone-web:ci
+          for i in $(seq 1 30); do curl -sf localhost:4000/health && curl -sf -o /dev/null localhost:3000/login && exit 0; sleep 2; done
+          docker logs api; docker logs web; exit 1
+
+  # End-to-end browser tests against the real web app and API (docs/TESTING.md).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres-ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      CI: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+      # Throwaway CI-only credentials for the service container above.
+      DATABASE_URL: postgresql://bloomstone_app:app-ci-only@localhost:5432/bloomstone
+      AUTH_DATABASE_URL: postgresql://bloomstone_auth:auth-ci-only@localhost:5432/bloomstone
+      PLATFORM_DATABASE_URL: postgresql://bloomstone_platform:platform-ci-only@localhost:5432/bloomstone
+      DATABASE_MIGRATION_URL: postgresql://bloomstone_owner:owner-ci-only@localhost:5432/bloomstone
+      AUTH_SECRET: e2e-ci-only-secret-0123456789abcdef0123456789
+      APP_PUBLIC_URL: http://localhost:3000
+      WEB_ORIGINS: http://localhost:3000
+      TRUST_PROXY: '1'
+      EMAIL_TRANSPORT: log
+      ICAL_SYNC_ENABLED: 'false'
+      CHANNEL_SYNC_ENABLED: 'false'
+      LOG_LEVEL: warn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Database roles, migrations and plans
+        run: |
+          scripts/db/setup-local.sh
+          pnpm --filter @bloomstone/api db:migrate
+          pnpm --filter @bloomstone/api db:seed
+        env:
+          ADMIN_URL: postgresql://postgres:postgres-ci-only@localhost:5432/postgres
+          OWNER_PASSWORD: owner-ci-only
+          APP_PASSWORD: app-ci-only
+          AUTH_PASSWORD: auth-ci-only
+          PLATFORM_PASSWORD: platform-ci-only
+          DB_NAMES: bloomstone
+      - run: pnpm build
+      - name: Start the API and the web app
+        run: |
+          (cd apps/api && PORT=4000 nohup node dist/main.js > ../../api.log 2>&1 &)
+          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
+          (cd apps/web/.next/standalone/apps/web && PORT=3000 HOSTNAME=127.0.0.1 API_INTERNAL_URL=http://localhost:4000 nohup node server.js > ../../../../../../web.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf -o /dev/null localhost:4000/health && curl -sf -o /dev/null localhost:3000/login && exit 0; sleep 2; done
+          cat api.log web.log; exit 1
+      - run: pnpm --filter @bloomstone/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @bloomstone/e2e e2e
+      - name: Load test, modest (20 users, 30 s)
+        run: node scripts/load/load-test.mjs --users 20 --seconds 30
+      - if: failure()
+        run: cat api.log web.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/e2e/playwright-report
+          retention-days: 7

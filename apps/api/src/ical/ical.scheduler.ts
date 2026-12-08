@@ -8,6 +8,7 @@ import { PinoLogger } from 'nestjs-pino';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { IcalService } from './ical.service.js';
+import { safeErrorForLog } from '../common/logging/logging.js';
 
 const TICK_MS = 60_000;
 
@@ -53,10 +54,7 @@ export class IcalScheduler implements OnApplicationBootstrap, OnApplicationShutd
       }
       return total;
     } catch (e) {
-      this.logger.warn(
-        { err: e instanceof Error ? e.message : String(e) },
-        'iCal scheduler tick failed',
-      );
+      this.logger.warn({ error: safeErrorForLog(e) }, 'iCal scheduler tick failed');
       return 0;
     } finally {
       this.running = false;

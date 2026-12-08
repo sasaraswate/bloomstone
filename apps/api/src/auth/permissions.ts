@@ -36,6 +36,8 @@ export const PERMISSIONS = {
   'finance.write': OWNER_ADMIN,
   'operations.write': STAFF,
   'reports.read': MANAGERS,
+  // Erase a guest's personal data on request (India DPDP Act 2023; docs/SECURITY.md).
+  'privacy.manage': OWNER_ADMIN,
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

@@ -13,3 +13,10 @@ next-env.d.ts
 
 .DS_Store
 *.log
+ci-backups/
+backups/
+deploy/api.env
+
+# Playwright
+test-results/
+playwright-report/

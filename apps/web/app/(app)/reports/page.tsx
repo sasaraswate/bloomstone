@@ -235,7 +235,7 @@ export default async function ReportsPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Revenue to profit</CardTitle>
@@ -310,7 +310,7 @@ export default async function ReportsPage({
           <ExportLink href={exportHref('series')} label="CSV" />
         </CardHeader>
         <CardContent>
-          <Scroll>
+          <Scroll label={`${groupBy === 'day' ? 'Daily' : 'Monthly'} revenue table`}>
             <table
               className="w-full min-w-[46rem] text-sm"
               aria-label={`${groupBy === 'day' ? 'Daily' : 'Monthly'} revenue`}
@@ -365,7 +365,7 @@ export default async function ReportsPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
             <div>
@@ -380,7 +380,7 @@ export default async function ReportsPage({
             {r.channels.length === 0 ? (
               <p className="text-sm text-muted-foreground">No nights sold in this period.</p>
             ) : (
-              <Scroll>
+              <Scroll label="Booking sources table">
                 <table className="w-full min-w-[28rem] text-sm" aria-label="Booking sources">
                   <thead>
                     <tr className="border-b text-left text-xs text-muted-foreground [&_th]:py-2 [&_th]:font-medium">
@@ -460,7 +460,7 @@ export default async function ReportsPage({
           {r.properties.length === 0 ? (
             <p className="text-sm text-muted-foreground">No properties in {r.currency}.</p>
           ) : (
-            <Scroll>
+            <Scroll label="Properties table">
               <table className="w-full min-w-[46rem] text-sm" aria-label="Properties">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground [&_th]:py-2 [&_th]:font-medium">
@@ -585,8 +585,18 @@ function Cell({ children, negative }: { children: ReactNode; negative?: boolean 
   );
 }
 
-function Scroll({ children }: { children: ReactNode }) {
-  return <div className="-mx-1 overflow-x-auto px-1">{children}</div>;
+/** Wide tables scroll sideways on small screens; focusable so keyboard users can scroll too. */
+function Scroll({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      className="-mx-1 overflow-x-auto px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {children}
+    </div>
+  );
 }
 
 function ExportLink({ href, label }: { href: string; label: string }) {

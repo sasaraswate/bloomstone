@@ -51,7 +51,7 @@ export default async function ImportPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Import and export</h1>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Download</CardTitle>
