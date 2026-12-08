@@ -92,8 +92,9 @@ What is in place:
 
 **Still to set up (finding S-10, your decision):**
 
-- An external uptime check on `https://<domain>/health/ready` every 5 minutes, alerting you
-  by email or SMS. Free tiers exist (for example UptimeRobot or Better Stack). It needs an
+- An external uptime check on `https://<domain>/health/ready` (Caddy sends this path to the
+  API) and `https://<domain>/login` every 5 minutes, alerting you by email or SMS
+  ([launch/STATUS_AND_INCIDENTS.md](launch/STATUS_AND_INCIDENTS.md)). Free tiers exist (for example UptimeRobot or Better Stack). It needs an
   account in your name.
 - Optional error tracking (for example Sentry's free tier) needs a small code change and a
   data-processing review, because error reports can include page URLs.

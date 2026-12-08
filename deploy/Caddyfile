@@ -17,5 +17,12 @@
 	}
 	# Caddy sets X-Forwarded-For to the real client address (it ignores one sent by the
 	# client), which the API uses for rate limits with TRUST_PROXY=1.
-	reverse_proxy web:3000
+	# The API's readiness check (database reachable), for the external uptime monitor
+	# (docs/launch/STATUS_AND_INCIDENTS.md). Only this path; everything else goes to the web app.
+	handle /health/ready {
+		reverse_proxy api:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
 }

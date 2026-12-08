@@ -78,9 +78,11 @@ describe.skipIf(!authConfigured)('authorization and tenant access', () => {
 
   it('the permission matrix matches the playbook roles', () => {
     expect([...ROLES]).toEqual(['owner', 'admin', 'manager', 'operations', 'read_only']);
-    // read_only can only read; only the owner manages billing.
+    // read_only can only read (and send feedback, which changes no workspace data); only the
+    // owner manages billing.
     for (const [perm, roles] of Object.entries(PERMISSIONS)) {
-      if (!perm.endsWith('.read')) expect(roles, perm).not.toContain('read_only');
+      if (!perm.endsWith('.read') && perm !== 'feedback.send')
+        expect(roles, perm).not.toContain('read_only');
     }
     expect(PERMISSIONS['billing.manage']).toEqual(['owner']);
   });

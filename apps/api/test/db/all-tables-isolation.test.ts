@@ -39,8 +39,8 @@ describe.skipIf(!dbConfigured)('tenant isolation across all tenant-owned tables'
         .rows[0].count,
     );
 
-  it('discovers all 43 tenant-owned tables', () => {
-    expect(tables.length).toBe(43);
+  it('discovers all 45 tenant-owned tables', () => {
+    expect(tables.length).toBe(45);
   });
 
   it('platform-only tables are not readable or writable by the app role', async () => {

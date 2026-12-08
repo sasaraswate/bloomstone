@@ -98,6 +98,12 @@ const baseEnvSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+  // First-party product analytics (docs/launch/ANALYTICS.md): allow-listed events with no
+  // personal data, stored in this database. Set to false to record nothing.
+  PRODUCT_ANALYTICS_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
   // iCal import: background sync of connected calendars (off in tests; manual sync still works).
   ICAL_SYNC_ENABLED: z
     .enum(['true', 'false'])

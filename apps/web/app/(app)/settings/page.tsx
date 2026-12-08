@@ -9,6 +9,7 @@ import type { Invitation, Member, Workspace } from '@/components/settings/types'
 import { SectionTabs } from '@/components/reports/section-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FEEDBACK_STATUS_LABELS, KIND_LABELS, type AdminFeedback } from '@/lib/feedback';
 import { hasPermission } from '@/lib/me';
 import { apiServer, getMe } from '@/lib/me.server';
 import { SETTINGS_TABS } from '@/lib/settings';
@@ -22,13 +23,19 @@ export default async function SettingsPage() {
   if (!me?.currentWorkspace) redirect('/login');
   const canManage = hasPermission(me, 'members.manage');
   const canEdit = hasPermission(me, 'workspace.update');
-  const [workspace, { members }, invitations, email] = await Promise.all([
+  const canReadFeedback = hasPermission(me, 'feedback.read');
+  const [workspace, { members }, invitations, email, feedback] = await Promise.all([
     apiServer<Workspace>('/workspace'),
     apiServer<{ members: Member[] }>('/members'),
     canManage
       ? apiServer<{ invitations: Invitation[] }>('/invitations').then((r) => r.invitations)
       : Promise.resolve([] as Invitation[]),
     canEdit ? apiServer<EmailSettingsResponse>('/email-settings') : Promise.resolve(null),
+    canReadFeedback
+      ? apiServer<{ items: (AdminFeedback & { from: string })[] }>('/feedback?limit=20').then(
+          (r) => r.items,
+        )
+      : Promise.resolve([]),
   ]);
 
   return (
@@ -98,6 +105,43 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <EmailSection initial={email} myEmail={me.user.email} />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {canReadFeedback && feedback.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Feedback sent</CardTitle>
+            <CardDescription>
+              What your team sent with the Feedback button, and the Bloomstone team&apos;s reply.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col divide-y text-sm">
+              {feedback.map((f) => (
+                <li key={f.id} className="flex flex-col gap-1 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline">{KIND_LABELS[f.kind]}</Badge>
+                    <Badge variant={f.status === 'new' ? 'primary' : 'outline'}>
+                      {FEEDBACK_STATUS_LABELS[f.status]}
+                    </Badge>
+                    <span className="text-muted-foreground">
+                      {f.from} ·{' '}
+                      {new Date(f.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  </div>
+                  <p className="whitespace-pre-wrap">{f.message}</p>
+                  {f.teamNote ? (
+                    <p className="text-muted-foreground">Bloomstone: {f.teamNote}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
       ) : null}

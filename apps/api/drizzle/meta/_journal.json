@@ -85,6 +85,13 @@
       "when": 1796639558369,
       "tag": "0011_guest_erasure",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796705588125,
+      "tag": "0012_beta_feedback_analytics",
+      "breakpoints": true
     }
   ]
 }

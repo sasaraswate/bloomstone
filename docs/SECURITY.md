@@ -31,6 +31,7 @@ off-site backups (S-09). It needs a decision from you.
 | S-14 | Low      | A workspace cannot export all its data in one file, and a user cannot delete their own account.                                                                                                                                                 | Accepted for the beta. Properties, bookings (via reports), expenses and prices each export to CSV. Account deletion is done on request by support.                                                                          |
 | S-15 | Low      | Raw channel messages (`webhook_events`, `sync_jobs`) and logs have no automatic retention purge.                                                                                                                                                | Open (designed in [DATABASE.md §5](DATABASE.md#5-deletion-soft-deletion-and-retention)). Guest erasure already clears messages that mention the guest.                                                                      |
 | S-16 | Low      | `pnpm audit` reports one moderate advisory in esbuild's development server (GHSA-67mh-4wv8-2f99). It is pulled in by drizzle-kit, a development tool.                                                                                           | Accepted. That server never runs in production. CI fails on high or critical advisories.                                                                                                                                    |
+| S-17 | Medium   | Production logs rotate at 5 × 20 MB per service, far less than the 180 days of logs CERT-In's 2022 directions may require service providers in India to keep.                                                                                   | **Open: needs your decision with your lawyer** ([launch/legal/DATA_PROCESSING_CHECKLIST.md](launch/legal/DATA_PROCESSING_CHECKLIST.md)). If it applies: ship logs to retained storage (small monthly cost).                 |
 
 **No critical findings.**
 
@@ -49,6 +50,22 @@ off-site backups (S-09). It needs a decision from you.
 | Privacy (DPDP)         | Guests: name, contact, country, notes only (no ID documents, no card data). Erasure on request (S-01). Audit and history hold no guest details (checked by test).                                                                                                                                                                                                                                                                                                                                                                |
 | Dependencies, licences | 315 production packages: MIT, Apache-2.0, ISC, BSD and similar. Reviewed exceptions: libvips (LGPL-3.0, dynamically linked) and lightningcss (MPL-2.0, build-time), both unmodified.                                                                                                                                                                                                                                                                                                                                             |
 | HTTPS                  | Caddy obtains and renews Let's Encrypt certificates and sends HSTS. Only ports 80 and 443 are published. The API refuses to start in production without an `https://` public URL.                                                                                                                                                                                                                                                                                                                                                |
+
+## Prompt 16 additions
+
+- **Feedback** (`/feedback`, `/platform/feedback`):
+  - Any member can send feedback; owners and admins read their workspace's; only super-admins see all workspaces'.
+  - The table has row-level security and is covered by the all-tables isolation test.
+  - The page path is stored without its query string.
+  - Read-only workspaces can still send feedback, deliberately (`@AllowWhenReadOnly`).
+- **Product events:**
+  - No user id, IP, user agent or free text.
+  - An allow-list of routes, with property functions that keep only counts and short codes.
+  - Append-only, with row-level security; deleted after 395 days.
+  - A test checks that no guest or user details reach the table ([launch/ANALYTICS.md](launch/ANALYTICS.md)).
+- **Caddy** now forwards `/health/ready` directly to the API, for the uptime monitor. It
+  reveals only `ok` or `error` for the database. The Caddyfile is validated in CI.
+- **New finding S-17:** log retention versus the CERT-In directions.
 
 ## Guest erasure
 

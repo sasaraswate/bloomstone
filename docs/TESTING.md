@@ -24,6 +24,7 @@ suite here on every pull request (`.github/workflows/ci.yml`).
 | `property.spec`       | Guided setup creates a property and its units.                                                                                         |
 | `booking.spec`        | Create a booking, double booking refused, cancel. Five simultaneous bookings for the same nights: exactly one wins.                    |
 | `booking-import.spec` | Booking CSV import: a refused file names its rows; the corrected file imports.                                                         |
+| `feedback.spec`       | Send feedback from the header; the owner sees it in Settings.                                                                          |
 | `calendar.spec`       | Stays appear on the calendar; clicking a bar opens the booking.                                                                        |
 | `pricing.spec`        | Demo pricing rules load and produce recommended prices.                                                                                |
 | `reports.spec`        | Key figures show; CSV export downloads.                                                                                                |
@@ -87,12 +88,12 @@ in development. Scenario 16's restore check needs `BACKUP_DATABASE_URL` and `ADM
 ```
 apps/web test:  Test Files  17 passed (17)
 apps/web test:       Tests  60 passed (60)
-apps/api test:  Test Files  38 passed (38)
-apps/api test:       Tests  518 passed (518)
+apps/api test:  Test Files  40 passed (40)
+apps/api test:       Tests  527 passed (527)
 ```
 
 ```
-  14 passed (18.4s)          # end-to-end: 13 desktop + 1 mobile
+  15 passed (20.1s)          # end-to-end: 14 desktop + 1 mobile
 ```
 
 ```

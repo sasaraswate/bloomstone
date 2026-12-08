@@ -1,8 +1,19 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: playbook Prompt 15 (2026-12-08).
+Kept current with every milestone. Last updated: playbook Prompt 16 (2026-12-08).
 
-## Current state (playbook Prompt 15)
+## Current state (playbook Prompt 16)
+
+- **Commercial beta** ([launch/LAUNCH_PLAN.md](launch/LAUNCH_PLAN.md)):
+  - The plan, help articles and legal drafts are written. The legal drafts are **not reviewed**: do not publish them yet.
+  - Plan prices are not set (D-08), and real billing is off.
+  - The help centre is Markdown in this repository; it is not yet published on the website.
+- **Product analytics:**
+  - workspace-level only, so there are no per-user metrics;
+  - `workspace.active` is de-duplicated per API process, so a restart can add a second one that day (this does not change the active-days count);
+  - events are recorded after the response, so a crash at that moment can lose one.
+- **Feedback** has no email notification to the Bloomstone team: check **Admin → Feedback**.
+- **Sign-up is open**, not invite-only (launch backlog item 17).
 
 - **Pilot** ([BLOOMSTONE_PILOT_REPORT.md](BLOOMSTONE_PILOT_REPORT.md)): 16 of 16 scenarios
   pass with labelled test data. No real or approved Bloomstone booking data has been
