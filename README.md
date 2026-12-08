@@ -4,7 +4,7 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 16 complete (commercial beta plan, [launch docs](docs/launch/LAUNCH_PLAN.md); pilot 16 of 16, [report](docs/BLOOMSTONE_PILOT_REPORT.md)).** Sign-up, workspaces, team and
+> **Status: all 17 playbook prompts complete ([handover](docs/HANDOVER.md)); Prompt 16 (commercial beta plan, [launch docs](docs/launch/LAUNCH_PLAN.md); pilot 16 of 16, [report](docs/BLOOMSTONE_PILOT_REPORT.md)).** Sign-up, workspaces, team and
 > roles, property/unit management, email over SMTP, manual bookings with lifecycle,
 > payments and history, a central calendar with blocks and concurrency-tested
 > double-booking prevention, iCal calendar sync (dates only) with other sites,
@@ -31,6 +31,7 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                       | System diagram, technology choices, monthly costs (INR), data flows                                            |
 | [docs/DATABASE.md](docs/DATABASE.md)                               | Data model, ER diagram, tenant isolation, enforced rules, retention                                            |
 | [docs/PROPERTIES.md](docs/PROPERTIES.md)                           | Property/unit rules, API, CSV import format, test results                                                      |
+| [docs/HANDOVER.md](docs/HANDOVER.md)                               | **Start here in a new session**: verified state, open risks, next steps                                        |
 | [docs/launch/LAUNCH_PLAN.md](docs/launch/LAUNCH_PLAN.md)           | Commercial beta: positioning, feature status, plans, pricing, onboarding, help, legal drafts, metrics, backlog |
 | [docs/BLOOMSTONE_PILOT_REPORT.md](docs/BLOOMSTONE_PILOT_REPORT.md) | Pilot results, defects, open issues, go/no-go                                                                  |
 | [docs/BOOKINGS.md](docs/BOOKINGS.md)                               | Reservations: lifecycle, money rules, double-booking prevention, API                                           |
