@@ -21,6 +21,18 @@ export class ApiClientError extends Error {
   }
 }
 
+/**
+ * The API refused because another site's imported calendar (iCal) shows the nights as taken.
+ * The user can check that site and repeat the request with `acceptExternalOverlap: true`.
+ */
+export function isExternalBlockConflict(e: unknown): e is ApiClientError {
+  return (
+    e instanceof ApiClientError &&
+    e.status === 409 &&
+    (e.details as { reason?: unknown } | undefined)?.reason === 'external_block'
+  );
+}
+
 export async function api<T = unknown>(
   path: string,
   init: { method?: string; body?: unknown } = {},

@@ -9,12 +9,18 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import type { AccessRequest } from '../auth/access.js';
 import { actorOf, type TenantRequestAccess } from '../auth/actor.js';
 import { RequirePermission, TenantAccess } from '../auth/decorators.js';
+import { ApiError } from '../common/errors/api-error.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import { MAX_IMPORT_BYTES } from '../properties/inventory-csv.js';
+import { importOptionsSchema } from '../properties/schemas.js';
 import { uuidParam } from '../tenancy/schemas.js';
+import { bookingImportTemplate } from './booking-csv.js';
 import { BookingsService } from './bookings.service.js';
 import {
   cancelSchema,
@@ -58,6 +64,35 @@ export class BookingsController {
   @RequirePermission('bookings.write')
   sample(@TenantAccess() a: A, @Req() req: AccessRequest) {
     return this.svc.loadSample(actorOf(a, req));
+  }
+
+  /** Template for importing existing bookings (docs/BOOKINGS.md). */
+  @Get('import/template')
+  @RequirePermission('bookings.read')
+  template(@Res() res: Response) {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="bloomstone-bookings-template.csv"');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(bookingImportTemplate());
+  }
+
+  /** Import existing bookings from CSV; `?dryRun=true` checks without saving. */
+  @Post('import')
+  @HttpCode(200)
+  @RequirePermission('bookings.write')
+  async import(
+    @TenantAccess() a: A,
+    @Req() req: AccessRequest,
+    @Body() body: unknown,
+    @Query(new ZodValidationPipe(importOptionsSchema)) opts: { dryRun: boolean },
+  ) {
+    if (typeof body !== 'string') {
+      throw new ApiError('BAD_REQUEST', 'Send the CSV file with Content-Type: text/csv');
+    }
+    if (Buffer.byteLength(body) > MAX_IMPORT_BYTES) {
+      throw new ApiError('PAYLOAD_TOO_LARGE', 'The file is larger than 2 MB');
+    }
+    return this.svc.importCsv(actorOf(a, req), body, opts.dryRun);
   }
 
   @Get()

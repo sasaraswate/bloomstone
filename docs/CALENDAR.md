@@ -29,7 +29,7 @@ _Staying_ or _Free tonight_.
 | Booking: inquiry, pending                   | No               | Shown dashed; reported as "tentative" by `/availability`; cannot be confirmed over a held night |
 | Booking: cancelled, no-show                 | No               | Hidden by default; use the Status filter to show them                                           |
 | Block: owner stay, maintenance, hold        | Yes              | Conflict with confirmed stays both ways                                                         |
-| Block: external (iCal import)               | No               | Recorded and **flagged as a conflict** if it overlaps a held night                              |
+| Block: external (iCal import)               | No               | New bookings over it are refused unless confirmed; any overlap is **flagged as a conflict**     |
 
 ## How double booking is prevented
 

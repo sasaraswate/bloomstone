@@ -1,33 +1,35 @@
 # Testing
 
-Playbook Prompt 14. What is tested, how to run it, and the latest results. CI runs every
+Playbook Prompts 14 and 15. What is tested, how to run it, and the latest results. CI runs every
 suite here on every pull request (`.github/workflows/ci.yml`).
 
 ## Suites
 
-| Suite                    | Where                        | What it covers                                                                                                                                                                                                        |
-| ------------------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API unit and integration | `apps/api/test/`             | Services and HTTP routes against a real PostgreSQL test database: row-level security on every table, role permissions, bookings and concurrency, iCal, channels, pricing, reports, billing, privacy, route inventory. |
-| Web unit                 | `apps/web/**/*.test.ts`      | Formatting, form logic, calendar layout, API client helpers.                                                                                                                                                          |
-| End-to-end (browser)     | `apps/e2e/tests/`            | Real web app + real API + real database in Chromium (Playwright).                                                                                                                                                     |
-| Load                     | `scripts/load/load-test.mjs` | Many simulated users through the web app's API proxy.                                                                                                                                                                 |
-| Backup and restore       | `scripts/ops/`               | Dump, restore into a scratch database, compare row counts ([OPERATIONS.md](OPERATIONS.md)).                                                                                                                           |
-| Dependencies             | CI                           | `pnpm audit --prod --audit-level high` and `scripts/check-licences.mjs`.                                                                                                                                              |
+| Suite                    | Where                         | What it covers                                                                                                                                                                                                        |
+| ------------------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API unit and integration | `apps/api/test/`              | Services and HTTP routes against a real PostgreSQL test database: row-level security on every table, role permissions, bookings and concurrency, iCal, channels, pricing, reports, billing, privacy, route inventory. |
+| Web unit                 | `apps/web/**/*.test.ts`       | Formatting, form logic, calendar layout, API client helpers.                                                                                                                                                          |
+| End-to-end (browser)     | `apps/e2e/tests/`             | Real web app + real API + real database in Chromium (Playwright).                                                                                                                                                     |
+| Load                     | `scripts/load/load-test.mjs`  | Many simulated users through the web app's API proxy.                                                                                                                                                                 |
+| Pilot scenarios          | `scripts/pilot/run-pilot.mjs` | The 16 Bloomstone Stays pilot scenarios against a running API ([pilot report](BLOOMSTONE_PILOT_REPORT.md)).                                                                                                           |
+| Backup and restore       | `scripts/ops/`                | Dump, restore into a scratch database, compare row counts ([OPERATIONS.md](OPERATIONS.md)).                                                                                                                           |
+| Dependencies             | CI                            | `pnpm audit --prod --audit-level high` and `scripts/check-licences.mjs`.                                                                                                                                              |
 
 ### End-to-end tests
 
-| Spec             | Checks                                                                                                                                 |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.spec`      | Sign up, create a workspace, sign out and in; session cookies are HttpOnly and SameSite.                                               |
-| `isolation.spec` | Two workspaces: lists never show the other's data; its records return 404; naming its id returns 403; a cross-site request is refused. |
-| `property.spec`  | Guided setup creates a property and its units.                                                                                         |
-| `booking.spec`   | Create a booking, double booking refused, cancel. Five simultaneous bookings for the same nights: exactly one wins.                    |
-| `calendar.spec`  | Stays appear on the calendar; clicking a bar opens the booking.                                                                        |
-| `pricing.spec`   | Demo pricing rules load and produce recommended prices.                                                                                |
-| `reports.spec`   | Key figures show; CSV export downloads.                                                                                                |
-| `headers.spec`   | Security headers on pages and API responses.                                                                                           |
-| `a11y.spec`      | axe (WCAG 2.1 A and AA) on the main pages: no serious or critical problems.                                                            |
-| `mobile.spec`    | Pixel 7: main pages fit the screen without sideways scrolling; the menu works.                                                         |
+| Spec                  | Checks                                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.spec`           | Sign up, create a workspace, sign out and in; session cookies are HttpOnly and SameSite.                                               |
+| `isolation.spec`      | Two workspaces: lists never show the other's data; its records return 404; naming its id returns 403; a cross-site request is refused. |
+| `property.spec`       | Guided setup creates a property and its units.                                                                                         |
+| `booking.spec`        | Create a booking, double booking refused, cancel. Five simultaneous bookings for the same nights: exactly one wins.                    |
+| `booking-import.spec` | Booking CSV import: a refused file names its rows; the corrected file imports.                                                         |
+| `calendar.spec`       | Stays appear on the calendar; clicking a bar opens the booking.                                                                        |
+| `pricing.spec`        | Demo pricing rules load and produce recommended prices.                                                                                |
+| `reports.spec`        | Key figures show; CSV export downloads.                                                                                                |
+| `headers.spec`        | Security headers on pages and API responses.                                                                                           |
+| `a11y.spec`           | axe (WCAG 2.1 A and AA) on the main pages: no serious or critical problems.                                                            |
+| `mobile.spec`         | Pixel 7: main pages fit the screen without sideways scrolling; the menu works.                                                         |
 
 Each test signs up its own users, so tests never share data. Each test sends its own
 `X-Forwarded-For` address, so the sign-up rate limit applies per test. That needs the API
@@ -65,17 +67,36 @@ Load test (same servers): `pnpm load-test -- --users 20 --seconds 30`. Options:
 `--users`, `--seconds`, `--think` (ms between a user's requests, default 1000), `--base`.
 It fails if more than 1% of requests fail.
 
-## Latest results (2026-12-07)
+## Pilot runner
+
+Runs the 16 pilot scenarios through the API with labelled test data and writes
+`docs/pilot/run-<label>.md` and `.json`. It refuses production-looking addresses. The API
+must run with `TRUST_PROXY=1`, `ICAL_ALLOW_PRIVATE_NETWORK=true` (the test iCal server is
+local) and `CHANNEL_MOCK_ENABLED=true`, **development only**.
+
+```bash
+node scripts/pilot/run-pilot.mjs --base http://localhost:4000 --api-log api.log --label my-run
+```
+
+Options: `--only 3,4`, `--out`. `--api-log` (the API's log file) is needed for invite links
+in development. Scenario 16's restore check needs `BACKUP_DATABASE_URL` and `ADMIN_URL`
+(a role that can create databases); `RESTORE_AS_USER` runs it as another OS user.
+
+## Latest results (2026-12-08)
 
 ```
 apps/web test:  Test Files  17 passed (17)
 apps/web test:       Tests  60 passed (60)
-apps/api test:  Test Files  37 passed (37)
-apps/api test:       Tests  511 passed (511)
+apps/api test:  Test Files  38 passed (38)
+apps/api test:       Tests  518 passed (518)
 ```
 
 ```
-  13 passed (18.9s)          # end-to-end: 12 desktop + 1 mobile
+  14 passed (18.4s)          # end-to-end: 13 desktop + 1 mobile
+```
+
+```
+16 of 16 passed.            # pilot, docs/pilot/run-2-after-fixes.md
 ```
 
 Lint, type checks, formatting and the production build pass. The licence check reports

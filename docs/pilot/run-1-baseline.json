@@ -1,0 +1,212 @@
+{
+  "label": "1-baseline",
+  "base": "http://localhost:3000",
+  "ranAt": "2026-12-08T03:59:16.661Z",
+  "passed": 14,
+  "total": 16,
+  "results": [
+    {
+      "id": 1,
+      "title": "Property and unit setup",
+      "expected": "The pilot inventory CSV previews and imports 2 properties and 11 units (8 Dapoli 1BHK, 2 Goa 1BHK, 1 Goa 2BHK); importing again changes nothing; a unit rate can be edited",
+      "actual": "2 properties, 11 units (8 Dapoli 1BHK, 2 Goa 1BHK, 1 Goa 2BHK); re-import: still 11 units; G-201 base rate edited 6500 → 6800.00",
+      "pass": true,
+      "failures": [],
+      "evidence": [
+        "preview: {\"propertiesCreated\":2,\"propertiesUpdated\":0,\"propertiesUnchanged\":0,\"unitsCreated\":11,\"unitsUpdated\":0,\"unitsUnchanged\":0}",
+        "import: {\"propertiesCreated\":2,\"propertiesUpdated\":0,\"propertiesUnchanged\":0,\"unitsCreated\":11,\"unitsUpdated\":0,\"unitsUnchanged\":0}",
+        "re-import: {\"propertiesCreated\":0,\"propertiesUpdated\":0,\"propertiesUnchanged\":2,\"unitsCreated\":0,\"unitsUpdated\":0,\"unitsUnchanged\":11}"
+      ],
+      "seconds": 0.1
+    },
+    {
+      "id": 2,
+      "title": "Booking creation, edit and cancellation",
+      "expected": "A booking is created with the right nights and amount, edited (dates and guests) with the change in its history, and cancelled with a reason, which frees the nights",
+      "actual": "created BK-BCFWHE: 3 nights, room ₹10500.00; edited to 2026-12-29–2027-01-01, 3 adults; cancelled; same nights rebooked as BK-GAX8PE",
+      "pass": true,
+      "failures": [],
+      "evidence": ["history: updated, created"],
+      "seconds": 0.1
+    },
+    {
+      "id": 3,
+      "title": "Existing booking import",
+      "expected": "A CSV of existing bookings (anonymised, with OTA references) previews row by row, imports the valid rows, reports overlaps and bad rows without importing them, and importing the same file again creates no duplicates",
+      "actual": "no booking import: POST /bookings/import → 404",
+      "pass": false,
+      "failures": ["booking import endpoint returned 404"],
+      "evidence": [
+        "preview: HTTP 404 {\"code\":\"NOT_FOUND\",\"message\":\"Resource not found\",\"requestId\":\"9161ab30-fb43-4fa5-a055-d051be79f08c\"}"
+      ],
+      "seconds": 0
+    },
+    {
+      "id": 4,
+      "title": "iCal feed import and export with test feeds",
+      "expected": "An imported test feed blocks its dates (dates only, no guest details); a failing feed keeps the existing blocks; the export link lists bookings without guest names",
+      "actual": "feed imported 2 blocks; booking over the block: 201; calendar conflict flagged: 1; feed down: 2 blocks kept; export lists the booking dates: true; guest name present: false",
+      "pass": false,
+      "failures": ["booking over an imported block returned 201 "],
+      "evidence": [
+        "first run: {\"id\":\"e0c72934-a4e1-4237-a41f-82e6097505bb\",\"tenantId\":\"918fe079-7ad9-4a31-be3b-1c617b94cf39\",\"calendarFeedId\":\"b5b9d964-afcf-4bf8-9198-50baad7c8cf5\",\"syncJobId\":null,\"status\":\"succeeded\",\"startedAt\":\"2026-12-08T03:57:42.265Z\",\"finishedAt\":\"2026-12-",
+        "calendar items for G-101: [{\"id\":\"91a055ca-c933-47f7-998f-a7c281c93be5\",\"unitId\":\"0e5ae6ae-2d73-4fc2-91b3-16ac771244f5\",\"blockType\":\"external\",\"startDate\":\"2027-02-06\",\"endDate\":\"2027-02-09\",\"reason\":null,\"externalSummary\":\"Reserved\",\"calendarFeedId\":\"b5b9d964-afcf-4bf8-9198-50baad7c8cf5\"},{\"id\":\"24eeaf35-611c-4b1f-8176-9b49",
+        "booking over the block: 201 ",
+        "calendar conflicts: [{\"type\":\"external_overlap\",\"unitId\":\"0e5ae6ae-2d73-4fc2-91b3-16ac771244f5\",\"from\":\"2027-02-07\",\"to\":\"2027-02-08\",\"items\":[{\"kind\":\"booking\",\"id\":\"82df83dc-2da6-47fd-bf63-58a869377f96\",\"label\":\"BK-DXQTFB\"},{\"kind\":\"block\",\"id\":\"91a055ca-c933-47f7-998",
+        "sync with the feed down: {\"id\":\"b77bd093-269d-46fe-a620-408c0a29d1fd\",\"status\":\"failed\",\"notModified\":false,\"eventsSeen\":0,\"eventsSkipped\":0,\"blocksCreated\":0,\"blocksUpdated\":0,\"blocksRemoved\":0,\"changes\":[],\"error\":\"The calendar server answered with HTTP 500.\"}",
+        "export: DTSTART;VALUE=DATE:20270208 | DTEND;VALUE=DATE:20270211 | SUMMARY:Not available"
+      ],
+      "seconds": 31.2
+    },
+    {
+      "id": 5,
+      "title": "Adjacent check-in and check-out",
+      "expected": "A guest can check in on the day the previous guest checks out (same unit)",
+      "actual": "stays 2027-01-05→2027-01-07, 2027-01-07→2027-01-09, 2027-01-09→2027-01-11: 201, 201, 201",
+      "pass": true,
+      "failures": [],
+      "evidence": [],
+      "seconds": 0.1
+    },
+    {
+      "id": 6,
+      "title": "Overlapping reservation rejection",
+      "expected": "Any booking sharing at least one night with a confirmed stay is refused (inside, around, partial at either end); pending inquiries do not hold nights but cannot be confirmed over a stay",
+      "actual": "inside 409, around 409, overlaps start 409, overlaps end 409, same dates 409, pending allowed 201, confirming it 409",
+      "pass": true,
+      "failures": [],
+      "evidence": [],
+      "seconds": 0.1
+    },
+    {
+      "id": 7,
+      "title": "Concurrent booking attempts",
+      "expected": "Ten simultaneous requests for the same nights on one unit: exactly one succeeds, nine are refused, and the unit has exactly one stay",
+      "actual": "1 succeeded, 9 refused; 1 stay on the unit",
+      "pass": true,
+      "failures": [],
+      "evidence": [],
+      "seconds": 0.1
+    },
+    {
+      "id": 8,
+      "title": "Sync retry and duplicate event handling",
+      "expected": "A temporarily failing channel call is retried with back-off and succeeds; a reservation webhook delivered twice, or re-sent under a new event id, creates one booking; unsigned webhooks are refused (mock connector, no OTA)",
+      "actual": "flaky call: failed once, retried, succeeded on attempt 2; unsigned refused (401); event sent twice + re-sent under a new id → 1 booking",
+      "pass": true,
+      "failures": [],
+      "evidence": [
+        "trial plan switched to Professional: 200",
+        "connection test job: status succeeded, attempts 2, waited 56 s",
+        "webhooks: unsigned 401; first 202 {\"received\":true,\"duplicate\":false,\"jobId\":\"80506b78-a662-48e3-8d08-1a30e86ebeba\"}; repeat 202 {\"received\":true,\"duplicate\":true,\"jobId\":null}; new id 202 {\"received\":true,\"duplicate\":false,\"jobId\":\"4da566d0-e18a-491d-800f-a095fdbb418e\"}"
+      ],
+      "seconds": 58.7
+    },
+    {
+      "id": 9,
+      "title": "30/60/90-day pricing recommendations",
+      "expected": "With the demo rules, every night in the next 30, 60 and 90 days has a recommended price within the unit’s minimum and maximum, with an explanation; nothing is published to any channel",
+      "actual": "D-101 30d avg ₹4150 (₹2800–₹5800); D-101 60d avg ₹3755 (₹2800–₹5800); D-101 90d avg ₹3690 (₹2800–₹5800); G-101 30d avg ₹4740 (₹3200–₹6600); G-101 60d avg ₹4290 (₹3200–₹6600); G-101 90d avg ₹4211 (₹3200–₹6600); G-201 30d avg ₹8048 (₹5450–₹11200); G-201 60d avg ₹7284 (₹5450–₹11200); G-201 90d avg ₹7149 (₹5450–₹11200); channel pushes queued: 0",
+      "pass": true,
+      "failures": [],
+      "evidence": [
+        "demo pricing: {\"rulesCreated\":11,\"rulesSkipped\":0,\"competitorsCreated\":4,\"ratesCreated\":480,\"profilesUpdated\":0}",
+        "D-101 sample: 2026-12-13 ₹3150.00 \"Base ₹3,500 · Low occupancy (0–30%) −10% → ₹3,150\"",
+        "G-101 sample: 2026-12-13 ₹3600.00 \"Base ₹4,000 · Low occupancy (0–30%) −10% → ₹3,600\"",
+        "G-201 sample: 2026-12-13 ₹6100.00 \"Base ₹6,800 · Low occupancy (0–30%) −10% → ₹6,120, rounded to ₹6,100\""
+      ],
+      "seconds": 0.2
+    },
+    {
+      "id": 10,
+      "title": "Weekend, season, occupancy and lead-time pricing",
+      "expected": "On one unit with its own rules: weekend +20%, a season +30%, occupancy 50–100% +15%, last-minute (0–3 days) −10%; each night’s price equals base × (1 + Σ percentages), rounded to ₹50 and clamped, and names the rules used",
+      "actual": "base ₹6800: weekday, no rule ₹6800.00, Saturday ₹8150.00, season weekday ₹8850.00, season Friday ₹10200.00, busy Tuesday (67%) ₹7800.00, tomorrow (last minute) ₹6100.00",
+      "pass": true,
+      "failures": [],
+      "evidence": [
+        "weekday, no rule 2026-12-23: \"Base ₹6,800: no pricing rule applies to this night\"",
+        "Saturday 2026-12-26: \"Base ₹6,800 · Pilot weekend +20% → ₹8,160, rounded to ₹8,150\"",
+        "season weekday 2027-01-26: \"Base ₹6,800 · Pilot season +30% → ₹8,840, rounded to ₹8,850\"",
+        "season Friday 2027-01-22: \"Base ₹6,800 · Pilot weekend +20% · Pilot season +30% → ₹10,200\"",
+        "busy Tuesday (67%) 2027-01-05: \"Base ₹6,800 · Pilot busy +15% → ₹7,820, rounded to ₹7,800\"",
+        "tomorrow (last minute) 2026-12-09: \"Base ₹6,800 · Pilot last minute −10% → ₹6,120, rounded to ₹6,100\""
+      ],
+      "seconds": 0.2
+    },
+    {
+      "id": 11,
+      "title": "Manual override and price approval",
+      "expected": "A manual price is previewed (nothing changes), then applied only with the previewed values; it shows as an override with history and can be removed; in Assisted mode a recommendation is approved explicitly; an apply with stale values is refused",
+      "actual": "preview changed nothing; stale apply 409; override ₹5,555 applied, in history, removed; Assisted: ₹4000.00 kept until approval, then ₹5000.00",
+      "pass": true,
+      "failures": [],
+      "evidence": [
+        "history: {\"id\":\"3ab27846-adf5-4d3b-a923-35b72cc0ef2a\",\"action\":\"overridden\",\"previousPrice\":\"4000.00\",\"resultPrice\":\"5555.00\",\"appliedRuleIds\":[],\"explanation\":\"Manual override ₹5,555 (Pilot test override); recommendation was ₹4,000\",\"inputSnapshot\":{\"max\":\"9000.00\",\"min\":\"3000.00\",\"base\":\"4000.00\",\"date\":\"2",
+        "before approval: price ₹4000.00, recommended ₹5000.00",
+        "approved night: {\"price\":\"5000.00\",\"source\":\"recommendation\",\"recommended\":\"5000.00\"}"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "id": 12,
+      "title": "OTA commission, taxes, expense and profit",
+      "expected": "Booking: room ₹9,000 + cleaning ₹500, GST 12% (₹1,140), Airbnb commission ₹1,350 → gross ₹10,640, you receive ₹9,290; a ₹1,000 expense in the same period; the report excludes the tax: net revenue ₹8,150, expenses ₹1,000, operating profit ₹7,150",
+      "actual": "gross ₹10640.00, tax ₹1140.00, you receive ₹9290.00; report net ₹8150.00 − expenses ₹1000.00 = profit ₹7150.00",
+      "pass": true,
+      "failures": [],
+      "evidence": [
+        "booking financials: {\"roomRevenue\":\"9000.00\",\"cleaningFee\":\"500.00\",\"extraFees\":\"0.00\",\"discountAmount\":\"0.00\",\"taxAmount\":\"1140.00\",\"grossAmount\":\"10640.00\",\"otaCommission\":\"1350.00\",\"paymentFees\":\"0.00\",\"netAmount\":\"9290.00\",\"taxLines\":[{\"name\":\"GST\",\"rate\":\"0.1200\",\"ratePercent\":\"12\",\"taxableAmount\":\"9500.00\",\"amount\":\"1140.00\"}]}",
+        "report totals: {\"bookingValue\":\"0.00\",\"bookingsMade\":0,\"cancelledBookings\":0,\"cancellationRate\":null,\"roomRevenue\":\"9000.00\",\"cleaningFees\":\"500.00\",\"extraFees\":\"0.00\",\"earnedRevenue\":\"9500.00\",\"taxCollected\":\"1140.00\",\"otaCommission\":\"1350.00\",\"paymentFees\":\"0.00\",\"netRevenue\":\"8150.00\",\"cashReceived\":\"0.00\",\"cashRefunded\":\"0.00\",\"netCash\":\"0.00\",\"expenses\":\"1000.00\",\"operatingProfit\":\"7150.00\",\"unitNights\":33,\"unavailableNights\":0,\"unavailable\":{\"owner\":0,\"maintenance\":0,\"hold\":0,\"inactive\":0,\"closed\":0,\"external\":0},\"availableNights\":33,\"soldNights\":3,\"occupancy\":\"9.1\",\"adr\":\"3000.00\",\"revpar\":\"272.73\",\"averageLengthOfStay\":\"3.0\",\"staysStarted\":1}"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "id": 13,
+      "title": "Housekeeping task generation",
+      "expected": "A confirmed booking creates one checkout clean on its check-out date; moving the stay moves the task; cancelling cancels it; a task can be started, completed and inspected",
+      "actual": "clean due 2027-02-28 created, moved to 2027-03-01; in_progress 201, completed 201, inspected 201; cancelled booking's clean: cancelled",
+      "pass": true,
+      "failures": [],
+      "evidence": [],
+      "seconds": 0.1
+    },
+    {
+      "id": 14,
+      "title": "Two independent customer tenants",
+      "expected": "A second customer workspace sees none of the first workspace’s properties, bookings, prices or reports, and cannot open them by id",
+      "actual": "other customer sees 0 bookings of their own, 0 of the pilot's; by id: booking 404, property 404, pricing 404, edit booking 404",
+      "pass": true,
+      "failures": [],
+      "evidence": [
+        "other customer's report (their own demo data only): {\"net\":\"0.00\",\"sold\":0}"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "id": 15,
+      "title": "User role restrictions",
+      "expected": "An invited Operations user can create bookings and run housekeeping but cannot see finance, change prices or manage the team; a Read-only user can view bookings but change nothing",
+      "actual": "operations creates a booking 201; operations lists housekeeping 200; operations opens reports 403; operations lists expenses 403; operations changes a price 403; operations invites someone 403; read-only lists bookings 200; read-only creates a booking 403; read-only edits a unit 403; read-only erases a guest 403",
+      "pass": true,
+      "failures": [],
+      "evidence": [],
+      "seconds": 0.3
+    },
+    {
+      "id": 16,
+      "title": "CSV export and backup restore",
+      "expected": "Inventory, bookings report and pricing calendar export as CSV with the expected rows; a backup restores into a scratch database with every table’s row count matching",
+      "actual": "inventory 11 rows, bookings 16 rows, pricing 90 rows; row counts match the source for all 54 tables",
+      "pass": true,
+      "failures": [],
+      "evidence": [
+        "inventory CSV header: property_code,property_name,address_line1,address_line2,city,state,country_code,postal_code,latitude,longitude,time_zone…",
+        "bookings CSV header: reference,property,unit,channel_key,status,check_in,check_out,nights,nights_in_period,room_revenue,cleaning_fee,extra_fees,discount_amount,tax_amount,gross_amount,ota_commission,payment_fees,net_amount\r",
+        "backup written: /home/user/bloomstone/docs/pilot/.backups/bloomstone-20261208T035913Z.dump (2.6M)",
+        "restored into bloomstone_restore_check in 0 s | tables: 54, migrations applied: 12, tables with row-level security: 53 | row counts match the source for all 54 tables | restore check passed"
+      ],
+      "seconds": 3
+    }
+  ]
+}

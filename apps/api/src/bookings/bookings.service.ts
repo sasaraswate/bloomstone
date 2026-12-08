@@ -42,6 +42,7 @@ import {
   uniqueReference,
   writeFinancials,
 } from './booking-writer.js';
+import { planBookingImport, type BookingImportIssue, type PlannedBooking } from './booking-csv.js';
 import { todayIn } from './dates.js';
 import { insertDemoBookings } from './demo-bookings.js';
 import {
@@ -63,6 +64,13 @@ import {
 } from './schemas.js';
 
 type Booking = typeof bookings.$inferSelect;
+
+/** Thrown inside the import transaction to roll it back (preview, or rows with problems). */
+class ImportRollback extends Error {
+  constructor(readonly result: unknown) {
+    super('rollback');
+  }
+}
 
 /** Statuses that hold the unit's nights (mirrors the app_sync_booking_claim trigger). */
 export const CLAIMING: BookingStatus[] = ['confirmed', 'checked_in', 'checked_out'];
@@ -226,10 +234,14 @@ export class BookingsService {
     checkIn: string,
     checkOut: string,
     excludeBookingId?: string,
+    /** Nights another site sold (iCal blocks): refused unless the user accepted them. */
+    acceptExternal?: boolean,
   ) {
     return assertFree(tx, actor.tenantId, unitId, checkIn, checkOut, {
       excludeBookingId,
       checkClosed: true,
+      externalBlocks:
+        acceptExternal === undefined ? undefined : acceptExternal ? 'accept' : 'refuse',
     });
   }
 
@@ -640,8 +652,18 @@ export class BookingsService {
           );
         }
       }
+      let externalOverlaps = 0;
       if (CLAIMING.includes(input.status)) {
-        await this.assertNoOverlap(tx, actor, unit.id, input.checkIn, input.checkOut);
+        const r = await this.assertNoOverlap(
+          tx,
+          actor,
+          unit.id,
+          input.checkIn,
+          input.checkOut,
+          undefined,
+          input.acceptExternalOverlap,
+        );
+        externalOverlaps = r.externalOverlaps.length;
       }
       const nights = nightsBetween(input.checkIn, input.checkOut);
       let financials;
@@ -679,6 +701,7 @@ export class BookingsService {
         checkOut: booking.checkOut,
         channelKey: booking.channelKey,
         grossAmount: financials!.grossAmount,
+        ...(externalOverlaps ? { externalOverlapAccepted: externalOverlaps } : {}),
       });
       return this.view(tx, actor, booking.id);
     });
@@ -691,7 +714,10 @@ export class BookingsService {
    */
   importExternal(
     actor: Actor,
-    input: CreateBookingInput & { externalBookingId: string; channelAccountId?: string | null },
+    input: Omit<CreateBookingInput, 'acceptExternalOverlap'> & {
+      externalBookingId: string;
+      channelAccountId?: string | null;
+    },
     /** allowMock: only the mock connector's sync jobs (development and tests) pass this. */
     opts: { allowMock?: boolean } = {},
   ) {
@@ -747,6 +773,181 @@ export class BookingsService {
       });
       return { created: true, booking: await this.view(tx, actor, booking.id) };
     });
+  }
+
+  /**
+   * Import existing bookings from CSV (pilot defect D-01; docs/BOOKINGS.md). All-or-nothing:
+   * every row is checked against the units, the channel list, capacity, the status rules,
+   * existing bookings and the earlier rows of the same file; any problem rejects the whole
+   * file. With `dryRun` the same checks run and nothing is saved.
+   */
+  async importCsv(actor: Actor, text: string, dryRun: boolean) {
+    const plan = planBookingImport(text);
+    if (!plan.ok) return { ok: false as const, dryRun, issues: plan.issues };
+    try {
+      return await this.run(actor, async (tx) => {
+        const issues: BookingImportIssue[] = [];
+        const warnings: BookingImportIssue[] = [];
+        const rows: { row: number; result: 'created' | 'unchanged'; reference: string }[] = [];
+        const unitRows = await tx
+          .select({ unit: units, property: properties })
+          .from(units)
+          .innerJoin(
+            properties,
+            and(eq(properties.tenantId, units.tenantId), eq(properties.id, units.propertyId)),
+          )
+          .where(eq(units.tenantId, actor.tenantId));
+        const unitByCode = new Map(
+          unitRows.map((r) => [`${r.property.code.toUpperCase()}/${r.unit.code.toUpperCase()}`, r]),
+        );
+        for (const p of plan.bookings) {
+          const fail = (column: string | undefined, message: string) => {
+            issues.push({ row: p.row, column, message });
+          };
+          await this.importRow(tx, actor, p, unitByCode, fail, warnings, rows);
+        }
+        const summary = {
+          rows: plan.bookings.length,
+          created: rows.filter((r) => r.result === 'created').length,
+          unchanged: rows.filter((r) => r.result === 'unchanged').length,
+        };
+        if (issues.length) {
+          throw new ImportRollback({ ok: false as const, dryRun, issues, warnings, summary });
+        }
+        const result = { ok: true as const, dryRun, summary, rows, warnings };
+        if (dryRun) throw new ImportRollback(result);
+        await recordAudit(tx, actor, {
+          action: 'bookings.imported',
+          entityType: 'tenant',
+          entityId: actor.tenantId,
+          after: { ...summary, warnings: warnings.length },
+        });
+        return result;
+      });
+    } catch (e) {
+      if (e instanceof ImportRollback) return e.result as never;
+      throw e;
+    }
+  }
+
+  private async importRow(
+    tx: Transaction,
+    actor: Actor,
+    p: PlannedBooking,
+    unitByCode: Map<
+      string,
+      { unit: typeof units.$inferSelect; property: typeof properties.$inferSelect }
+    >,
+    fail: (column: string | undefined, message: string) => void,
+    warnings: BookingImportIssue[],
+    rows: { row: number; result: 'created' | 'unchanged'; reference: string }[],
+  ) {
+    const place = unitByCode.get(`${p.propertyCode}/${p.unitCode}`);
+    if (!place) {
+      return fail('unit_code', `No unit ${p.unitCode} in property ${p.propertyCode}`);
+    }
+    const { unit, property } = place;
+    if (unit.archivedAt || property.status === 'archived') {
+      return fail('unit_code', `${p.unitCode} is archived; restore it before importing`);
+    }
+    try {
+      await this.checkChannel(tx, p.channelKey);
+    } catch (e) {
+      return fail('channel', e instanceof ApiError ? e.message : 'Unknown channel');
+    }
+    if (p.adults + p.children > unit.maxGuests) {
+      return fail('adults', `${p.unitCode} sleeps at most ${unit.maxGuests} guests`);
+    }
+    const today = todayIn(property.timeZone);
+    if (p.status === 'checked_out' && p.checkOut > today) {
+      return fail('status', 'checked_out is for stays that have ended; use confirmed');
+    }
+    if (p.status === 'checked_in' && !(p.checkIn <= today && today < p.checkOut)) {
+      return fail('status', 'checked_in is for a stay in progress today');
+    }
+    if (['confirmed', 'pending', 'inquiry'].includes(p.status) && p.checkOut <= today) {
+      return fail('status', 'This stay has ended: import it as checked_out');
+    }
+
+    // Already here? The same channel reference, or (without one) the same unit, dates and guest.
+    if (p.externalBookingId) {
+      const dup = await this.existingExternal(tx, actor, p.channelKey, p.externalBookingId, null);
+      if (dup) return rows.push({ row: p.row, result: 'unchanged', reference: dup.reference });
+    } else {
+      const [same] = await tx
+        .select({ reference: bookings.reference })
+        .from(bookings)
+        .innerJoin(
+          guests,
+          and(eq(guests.tenantId, bookings.tenantId), eq(guests.id, bookings.guestId)),
+        )
+        .where(
+          and(
+            eq(bookings.tenantId, actor.tenantId),
+            eq(bookings.unitId, unit.id),
+            eq(bookings.checkIn, p.checkIn),
+            eq(bookings.checkOut, p.checkOut),
+            sql`${bookings.status} <> 'cancelled'`,
+            sql`lower(${guests.fullName}) = lower(${p.guest.fullName})`,
+          ),
+        )
+        .limit(1);
+      if (same) return rows.push({ row: p.row, result: 'unchanged', reference: same.reference });
+    }
+
+    if (CLAIMING.includes(p.status)) {
+      try {
+        // Imported calendars (iCal) usually show these very bookings, so they are a warning
+        // here, not a refusal.
+        const r = await assertFree(tx, actor.tenantId, unit.id, p.checkIn, p.checkOut, {
+          checkClosed: false,
+          externalBlocks: 'accept',
+        });
+        if (r.externalOverlaps.length) {
+          warnings.push({
+            row: p.row,
+            column: 'check_in',
+            message: `Another site's imported calendar also shows ${r.externalOverlaps[0]!.startDate} to ${r.externalOverlaps[0]!.endDate} as taken (probably this booking)`,
+          });
+        }
+      } catch (e) {
+        if (e instanceof ApiError) return fail('check_in', e.message);
+        throw e;
+      }
+    }
+    let financials;
+    try {
+      financials = computeFinancials(
+        this.financialInput(
+          { ...p.financials, taxLines: [] },
+          times(unit.baseRate, nightsBetween(p.checkIn, p.checkOut)),
+        ),
+      );
+    } catch (e) {
+      if (e instanceof FinancialError) return fail('room_revenue', e.message);
+      throw e;
+    }
+    const booking = await insertBooking(tx, {
+      tenantId: actor.tenantId,
+      actorUserId: actor.actorUserId,
+      reference: await uniqueReference(tx, actor.tenantId),
+      propertyId: property.id,
+      unitId: unit.id,
+      currency: property.currency,
+      checkIn: p.checkIn,
+      checkOut: p.checkOut,
+      adults: p.adults,
+      children: p.children,
+      infants: p.infants,
+      guest: p.guest,
+      channelKey: p.channelKey,
+      externalBookingId: p.externalBookingId,
+      status: p.status,
+      internalNotes: p.internalNotes,
+      financials,
+      origin: 'imported',
+    });
+    rows.push({ row: p.row, result: 'created', reference: booking.reference });
   }
 
   update(actor: Actor, id: string, input: UpdateBookingInput) {
@@ -807,8 +1008,18 @@ export class BookingsService {
         this.checkCapacity(place.unit.maxGuests, next.adults, next.children);
       }
       if (input.channelKey !== undefined) await this.checkChannel(tx, next.channelKey);
+      let externalOverlaps = 0;
       if ((unitChanged || datesChanged) && CLAIMING.includes(b.status)) {
-        await this.assertNoOverlap(tx, actor, next.unitId, next.checkIn, next.checkOut, b.id);
+        const r = await this.assertNoOverlap(
+          tx,
+          actor,
+          next.unitId,
+          next.checkIn,
+          next.checkOut,
+          b.id,
+          input.acceptExternalOverlap ?? false,
+        );
+        externalOverlaps = r.externalOverlaps.length;
       }
 
       // External reference: one manual (account-less) reference per booking, for its channel.
@@ -1004,6 +1215,7 @@ export class BookingsService {
           notesChanged,
           financialsChanged,
           externalReferenceChanged: externalChanged,
+          ...(externalOverlaps ? { externalOverlapAccepted: externalOverlaps } : {}),
         });
       }
       return this.view(tx, actor, b.id);
@@ -1045,8 +1257,18 @@ export class BookingsService {
           { reason: 'wrong_day' },
         );
       }
+      let externalOverlaps = 0;
       if (CLAIMING.includes(to) && !CLAIMING.includes(b.status)) {
-        await this.assertNoOverlap(tx, actor, b.unitId, b.checkIn, b.checkOut, b.id);
+        const r = await this.assertNoOverlap(
+          tx,
+          actor,
+          b.unitId,
+          b.checkIn,
+          b.checkOut,
+          b.id,
+          input.acceptExternalOverlap ?? false,
+        );
+        externalOverlaps = r.externalOverlaps.length;
       }
       const [after] = await tx
         .update(bookings)
@@ -1061,7 +1283,11 @@ export class BookingsService {
         to,
         payload: null,
       });
-      await this.audit(tx, actor, 'booking.status_changed', after!, { from: b.status, to });
+      await this.audit(tx, actor, 'booking.status_changed', after!, {
+        from: b.status,
+        to,
+        ...(externalOverlaps ? { externalOverlapAccepted: externalOverlaps } : {}),
+      });
       return this.view(tx, actor, b.id);
     });
   }

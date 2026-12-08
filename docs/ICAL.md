@@ -31,7 +31,9 @@ What happens on each sync:
 
 External blocks are **not bookings**: no guest record or booking is created from them. They
 do not hold inventory in Bloomstone; an external block overlapping a confirmed stay is shown
-as an `external_overlap` conflict on the calendar.
+as an `external_overlap` conflict on the calendar. Since the pilot (defect D-02), creating,
+moving or confirming a booking over an external block is **refused** unless the user confirms
+they checked the other site ([BOOKINGS.md](BOOKINGS.md#rules)).
 
 ### Schedule, retries and status
 

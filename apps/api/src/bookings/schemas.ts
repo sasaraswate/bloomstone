@@ -132,6 +132,8 @@ export const createBookingSchema = z
     status: z.enum(CREATE_STATUSES).default('confirmed'),
     internalNotes: optText(5000),
     financials: financialsSchema.default({}),
+    /** Book even though an imported calendar shows these nights as taken (user checked). */
+    acceptExternalOverlap: z.boolean().default(false),
   })
   .strict()
   .refine(datesInOrder, DATES_MSG)
@@ -151,6 +153,7 @@ export const updateBookingSchema = z
     externalBookingId: externalId,
     internalNotes: optText(5000),
     financials: financialsSchema,
+    acceptExternalOverlap: z.boolean(),
   })
   .partial()
   .strict()
@@ -169,7 +172,7 @@ export const TRANSITION_TARGETS = [
 export const statusChangeSchema = z
   // No free-text note: history is append-only, so it must never hold text that could name a
   // guest (a privacy erasure could not remove it). Use the booking's internal notes.
-  .object({ status: z.enum(TRANSITION_TARGETS) })
+  .object({ status: z.enum(TRANSITION_TARGETS), acceptExternalOverlap: z.boolean().optional() })
   .strict();
 export type StatusChangeInput = z.infer<typeof statusChangeSchema>;
 

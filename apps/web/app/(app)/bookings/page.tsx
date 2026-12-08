@@ -1,4 +1,4 @@
-import { CalendarDaysIcon, PlusIcon, SearchIcon } from 'lucide-react';
+import { CalendarDaysIcon, PlusIcon, SearchIcon, UploadIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -97,11 +97,18 @@ export default async function BookingsPage({
           </p>
         </div>
         {canWrite ? (
-          <Button asChild size="sm">
-            <Link href="/bookings/new">
-              <PlusIcon aria-hidden="true" /> New booking
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link href="/bookings/import">
+                <UploadIcon aria-hidden="true" /> Import bookings
+              </Link>
+            </Button>
+            <Button asChild size="sm">
+              <Link href="/bookings/new">
+                <PlusIcon aria-hidden="true" /> New booking
+              </Link>
+            </Button>
+          </div>
         ) : null}
       </div>
 

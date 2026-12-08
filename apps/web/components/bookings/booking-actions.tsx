@@ -7,7 +7,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, isExternalBlockConflict } from '@/lib/api';
 import { STATUS_LABELS, TRANSITION_LABELS, type Booking, type BookingStatus } from '@/lib/bookings';
 
 /** Lifecycle buttons for a booking: only the moves the API allows from its current status. */
@@ -24,6 +24,8 @@ export function BookingActions({
   const [msg, setMsg] = useState<string>();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
+  /** A status change refused because another site's calendar shows the nights as taken. */
+  const [external, setExternal] = useState<{ status: BookingStatus; message: string }>();
 
   const early = booking.today < booking.checkIn;
   const moves = booking.allowedTransitions.filter((s) => s !== 'cancelled');
@@ -36,15 +38,20 @@ export function BookingActions({
           ? `Possible from ${booking.checkIn}`
           : undefined;
 
-  async function move(status: BookingStatus) {
+  async function move(status: BookingStatus, acceptExternalOverlap = false) {
     setBusy(true);
     setMsg(undefined);
+    setExternal(undefined);
     try {
-      await api(`/bookings/${booking.id}/status`, { method: 'POST', body: { status } });
+      await api(`/bookings/${booking.id}/status`, {
+        method: 'POST',
+        body: { status, ...(acceptExternalOverlap ? { acceptExternalOverlap: true } : {}) },
+      });
       router.refresh();
       onChanged?.();
     } catch (e) {
-      setMsg(errorMessage(e));
+      if (isExternalBlockConflict(e)) setExternal({ status, message: e.message });
+      else setMsg(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -93,6 +100,19 @@ export function BookingActions({
         ) : null}
       </div>
       {msg && !cancelOpen ? <Alert variant="error">{msg}</Alert> : null}
+      {external ? (
+        <div className="flex flex-col gap-2">
+          <Alert variant="warning">{external.message}</Alert>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" disabled={busy} onClick={() => move(external.status, true)}>
+              I checked: {TRANSITION_LABELS[external.status].toLowerCase()} anyway
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setExternal(undefined)}>
+              Keep as is
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <Dialog
         open={cancelOpen}
         onOpenChange={setCancelOpen}

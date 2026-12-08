@@ -3,6 +3,7 @@ import { ApiError } from '../common/errors/api-error.js';
 import type { Transaction } from '../db/client.js';
 import {
   bookings,
+  calendarFeeds,
   dailyAvailability,
   inventoryBlocks,
   inventoryClaims,
@@ -95,6 +96,54 @@ export async function closedNights(
   return rows.map((r) => r.date);
 }
 
+export interface ExternalBlock {
+  blockId: string;
+  startDate: string;
+  endDate: string;
+  feedLabel: string | null;
+  sourceKey: string | null;
+}
+
+/**
+ * Active iCal-imported blocks overlapping [from, to). They do not hold inventory (an import
+ * must never fail because of a booking made here), so the exclusion constraint does not see
+ * them; booking writes check them here instead (pilot defect D-02).
+ */
+export async function findExternalBlocks(
+  tx: Transaction,
+  tenantId: string,
+  unitId: string,
+  from: string,
+  to: string,
+): Promise<ExternalBlock[]> {
+  return tx
+    .select({
+      blockId: inventoryBlocks.id,
+      startDate: inventoryBlocks.startDate,
+      endDate: inventoryBlocks.endDate,
+      feedLabel: calendarFeeds.label,
+      sourceKey: calendarFeeds.sourceKey,
+    })
+    .from(inventoryBlocks)
+    .leftJoin(
+      calendarFeeds,
+      and(
+        eq(calendarFeeds.tenantId, inventoryBlocks.tenantId),
+        eq(calendarFeeds.id, inventoryBlocks.calendarFeedId),
+      ),
+    )
+    .where(
+      and(
+        eq(inventoryBlocks.tenantId, tenantId),
+        eq(inventoryBlocks.unitId, unitId),
+        eq(inventoryBlocks.blockType, 'external'),
+        eq(inventoryBlocks.status, 'active'),
+        sql`${inventoryBlocks.nights} && daterange(${from}::date, ${to}::date, '[)')`,
+      ),
+    )
+    .orderBy(asc(inventoryBlocks.startDate));
+}
+
 const describe = (h: Hold) =>
   h.reference
     ? `booking ${h.reference}`
@@ -111,8 +160,17 @@ export async function assertFree(
   unitId: string,
   from: string,
   to: string,
-  opts: { excludeBookingId?: string; excludeBlockId?: string; checkClosed?: boolean } = {},
-) {
+  opts: {
+    excludeBookingId?: string;
+    excludeBlockId?: string;
+    checkClosed?: boolean;
+    /**
+     * Refuse nights another site has sold (an imported iCal block), unless the caller says
+     * the user checked and accepts the overlap. Omitted: external blocks are not checked.
+     */
+    externalBlocks?: 'refuse' | 'accept';
+  } = {},
+): Promise<{ externalOverlaps: ExternalBlock[] }> {
   const holds = await findHolds(tx, tenantId, unitId, from, to, {
     bookingId: opts.excludeBookingId,
     blockId: opts.excludeBlockId,
@@ -143,6 +201,32 @@ export async function assertFree(
       );
     }
   }
+  if (!opts.externalBlocks) return { externalOverlaps: [] };
+  const external = await findExternalBlocks(tx, tenantId, unitId, from, to);
+  if (external.length && opts.externalBlocks === 'refuse') {
+    const what = external
+      .slice(0, 3)
+      .map(
+        (b) => `${b.startDate} to ${b.endDate} (${b.feedLabel ?? b.sourceKey ?? 'calendar feed'})`,
+      )
+      .join(', ');
+    throw new ApiError(
+      'CONFLICT',
+      `Another site's calendar shows these nights as taken: ${what}. Check that site; if its booking is gone, confirm to book anyway.`,
+      {
+        field: 'checkIn',
+        reason: 'external_block',
+        blocks: external.map((b) => ({
+          blockId: b.blockId,
+          startDate: b.startDate,
+          endDate: b.endDate,
+          feedLabel: b.feedLabel,
+          sourceKey: b.sourceKey,
+        })),
+      },
+    );
+  }
+  return { externalOverlaps: external };
 }
 
 /** Translate the exclusion-constraint error (a concurrent overlapping hold) into a 409. */

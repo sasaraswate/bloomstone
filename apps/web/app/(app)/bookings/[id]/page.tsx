@@ -259,9 +259,15 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                   ))}
                 </tbody>
               </table>
-            ) : (
-              <p className="text-sm text-muted-foreground">No amounts recorded.</p>
-            )}
+            ) : null}
+            {f && f.taxAmount !== '0.00' ? (
+              // Pilot defect D-03: explain why reports show less than "You receive".
+              <p className="mt-2 text-xs text-muted-foreground">
+                You receive includes {fmt(f.taxAmount)} tax collected for the government. Reports
+                count revenue without tax.
+              </p>
+            ) : null}
+            {f ? null : <p className="text-sm text-muted-foreground">No amounts recorded.</p>}
           </CardContent>
         </Card>
 
