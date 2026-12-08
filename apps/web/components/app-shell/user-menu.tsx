@@ -4,6 +4,7 @@ import { LogOutIcon, ShieldIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { FeedbackButton } from '@/components/feedback/feedback-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/auth-client';
@@ -30,6 +31,7 @@ export function UserMenu({ me }: { me: Me }) {
           </Badge>
         ) : null}
       </div>
+      {me.currentWorkspace ? <FeedbackButton /> : null}
       {me.isPlatformAdmin ? (
         <Button asChild variant="ghost" size="sm" aria-label="Super-admin">
           <Link href="/admin">

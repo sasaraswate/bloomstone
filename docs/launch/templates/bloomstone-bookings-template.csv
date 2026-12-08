@@ -1,0 +1,3 @@
+property_code,unit_code,check_in,check_out,status,guest_name,guest_email,guest_phone,guest_country,adults,children,infants,channel,external_booking_id,room_revenue,cleaning_fee,extra_fees,discount_amount,tax_amount,ota_commission,payment_fees,internal_notes
+GOA,G-101,2027-01-10,2027-01-13,confirmed,Example Guest,,,,2,,,airbnb,HMEXAMPLE1,12000,500,,,1500,1800,,
+GOA,G-102,2026-11-02,2026-11-04,checked_out,Example Guest Two,,,,1,,,direct,,8000,,,,,,,

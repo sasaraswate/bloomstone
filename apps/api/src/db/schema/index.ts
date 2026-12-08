@@ -12,3 +12,4 @@ export * from './pricing.js';
 export * from './market.js';
 export * from './notifications.js';
 export * from './auth.js';
+export * from './feedback.js';

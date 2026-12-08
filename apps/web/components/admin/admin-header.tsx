@@ -3,6 +3,8 @@ import { SectionTabs } from '@/components/reports/section-tabs';
 const ADMIN_TABS = [
   ['/admin', 'Workspaces'],
   ['/admin/plans', 'Plans'],
+  ['/admin/feedback', 'Feedback'],
+  ['/admin/metrics', 'Beta metrics'],
 ] as const;
 
 export function AdminHeader({

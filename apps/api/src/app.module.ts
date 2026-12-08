@@ -1,5 +1,6 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { FeedbackModule } from './feedback/feedback.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AccessGuard } from './auth/access.guard.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -62,6 +63,7 @@ export class AppModule {
         OperationsModule,
         BillingModule,
         PlatformModule,
+        FeedbackModule,
       ],
       controllers: [HealthController],
       providers: [

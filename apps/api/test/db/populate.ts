@@ -346,6 +346,8 @@ export async function populateTenant(db: Database, tenantId: string, userId: str
     security: 'starttls',
     fromEmail: `mail-${tag}@example.test`,
   });
+  await db.insert(s.feedback).values({ tenantId, userId, kind: 'idea', message: `Idea ${tag}` });
+  await db.insert(s.productEvents).values({ tenantId, name: 'test.populated', props: { n: 1 } });
   await db
     .insert(s.auditLogs)
     .values({ tenantId, action: 'test.populated', entityType: 'tenant', entityId: tenantId });

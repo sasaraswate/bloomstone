@@ -38,6 +38,9 @@ export const PERMISSIONS = {
   'reports.read': MANAGERS,
   // Erase a guest's personal data on request (India DPDP Act 2023; docs/SECURITY.md).
   'privacy.manage': OWNER_ADMIN,
+  // In-app feedback (docs/launch/FEEDBACK.md): anyone can send; owners and admins read it.
+  'feedback.send': ALL,
+  'feedback.read': OWNER_ADMIN,
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

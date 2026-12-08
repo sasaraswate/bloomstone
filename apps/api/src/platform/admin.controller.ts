@@ -4,7 +4,15 @@ import type { AccessRequest } from '../auth/access.js';
 import { Access, PlatformAdmin } from '../auth/decorators.js';
 import type { RequestAccess } from '../auth/access.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
+import {
+  listFeedbackSchema,
+  metricsQuerySchema,
+  triageFeedbackSchema,
+  type ListFeedbackQuery,
+  type TriageFeedbackInput,
+} from '../feedback/schemas.js';
 import { AdminService, type AdminActor } from './admin.service.js';
+import { BetaService } from './beta.service.js';
 import {
   listTenantsSchema,
   planInputSchema,
@@ -26,7 +34,30 @@ const admin = (a: RequestAccess, req: AccessRequest): AdminActor => ({
 @Controller('platform')
 @PlatformAdmin()
 export class AdminController {
-  constructor(private readonly svc: AdminService) {}
+  constructor(
+    private readonly svc: AdminService,
+    private readonly beta: BetaService,
+  ) {}
+
+  /** Feedback from every workspace (docs/launch/FEEDBACK.md). */
+  @Get('feedback')
+  feedback(@Query(new ZodValidationPipe(listFeedbackSchema)) q: ListFeedbackQuery) {
+    return this.beta.listFeedback(q);
+  }
+
+  @Patch('feedback/:id')
+  triageFeedback(
+    @Param('id', id) feedbackId: string,
+    @Body(new ZodValidationPipe(triageFeedbackSchema)) body: TriageFeedbackInput,
+  ) {
+    return this.beta.triageFeedback(feedbackId, body);
+  }
+
+  /** Beta metrics from product events (docs/launch/BETA_METRICS.md). */
+  @Get('metrics')
+  metrics(@Query(new ZodValidationPipe(metricsQuerySchema)) q: { days: number }) {
+    return this.beta.metrics(q.days);
+  }
 
   @Get('tenants')
   tenants(@Query(new ZodValidationPipe(listTenantsSchema)) q: ListTenantsQuery) {

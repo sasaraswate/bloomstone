@@ -82,22 +82,23 @@ erDiagram
   tenants ||--o{ webhook_events : receives
 ```
 
-### Tables by module (52)
+### Tables by module (54)
 
-| Module          | Tables                                                                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tenancy         | `tenants`, `users`, `tenant_memberships` (roles: owner, admin, manager, operations, read_only), `tenant_invitations`, `audit_logs`                     |
-| Authentication  | `auth_sessions`, `auth_accounts` (password hashes), `auth_verifications` (reset tokens): auth role only, [ADR 0006](adr/0006-authentication.md)        |
-| Billing         | `plans` (global), `subscriptions`, `invoices`, `billing_checkouts`, `payment_events`, `platform_admins` (platform role only, [BILLING.md](BILLING.md)) |
-| Properties      | `properties`, `units`, `amenities`, `property_amenities`, `unit_amenities`, `photos`, `rate_plans`                                                     |
-| Channels        | `channels` (global), `channel_accounts`, `channel_credentials`, `channel_listings`, `channel_mappings`, `sync_jobs`, `sync_logs`, `webhook_events`     |
-| Calendar (iCal) | `calendar_feeds`, `calendar_sync_runs`                                                                                                                 |
-| Bookings        | `guests`, `bookings`, `booking_financials`, `booking_tax_lines`, `booking_channel_refs`, `payments`, `booking_events`                                  |
-| Inventory       | `inventory_blocks`, `inventory_claims`, `daily_availability`                                                                                           |
-| Pricing         | `pricing_profiles`, `pricing_rules`, `daily_prices`, `pricing_logs`                                                                                    |
-| Market          | `competitor_properties`, `competitor_rates`, `market_data` (manual/CSV/licensed data only, never scraped)                                              |
-| Operations      | `expenses`, `housekeeping_tasks`, `maintenance_tasks`                                                                                                  |
-| Notifications   | `notifications`, `tenant_email_settings` (workspace SMTP, password encrypted)                                                                          |
+| Module          | Tables                                                                                                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tenancy         | `tenants`, `users`, `tenant_memberships` (roles: owner, admin, manager, operations, read_only), `tenant_invitations`, `audit_logs`                                                                        |
+| Authentication  | `auth_sessions`, `auth_accounts` (password hashes), `auth_verifications` (reset tokens): auth role only, [ADR 0006](adr/0006-authentication.md)                                                           |
+| Billing         | `plans` (global), `subscriptions`, `invoices`, `billing_checkouts`, `payment_events`, `platform_admins` (platform role only, [BILLING.md](BILLING.md))                                                    |
+| Properties      | `properties`, `units`, `amenities`, `property_amenities`, `unit_amenities`, `photos`, `rate_plans`                                                                                                        |
+| Channels        | `channels` (global), `channel_accounts`, `channel_credentials`, `channel_listings`, `channel_mappings`, `sync_jobs`, `sync_logs`, `webhook_events`                                                        |
+| Calendar (iCal) | `calendar_feeds`, `calendar_sync_runs`                                                                                                                                                                    |
+| Bookings        | `guests`, `bookings`, `booking_financials`, `booking_tax_lines`, `booking_channel_refs`, `payments`, `booking_events`                                                                                     |
+| Inventory       | `inventory_blocks`, `inventory_claims`, `daily_availability`                                                                                                                                              |
+| Pricing         | `pricing_profiles`, `pricing_rules`, `daily_prices`, `pricing_logs`                                                                                                                                       |
+| Market          | `competitor_properties`, `competitor_rates`, `market_data` (manual/CSV/licensed data only, never scraped)                                                                                                 |
+| Operations      | `expenses`, `housekeeping_tasks`, `maintenance_tasks`                                                                                                                                                     |
+| Notifications   | `notifications`, `tenant_email_settings` (workspace SMTP, password encrypted)                                                                                                                             |
+| Beta            | `feedback` (in-app feedback, [launch/FEEDBACK.md](launch/FEEDBACK.md)), `product_events` (usage events with no personal data, append-only, 395-day retention, [launch/ANALYTICS.md](launch/ANALYTICS.md)) |
 
 Tables are created now so the data model is reviewed once; the API modules that use them
 arrive in later prompts.
