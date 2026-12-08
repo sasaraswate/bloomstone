@@ -290,14 +290,20 @@ describe.skipIf(!authConfigured)('iCal import and export', () => {
     expect(r.status).toBe(429);
   });
 
-  it('an imported block that overlaps a confirmed stay is flagged as a conflict, not refused', async () => {
-    const b = await owner.post('/api/v1/bookings', {
+  it('an imported block that overlaps a confirmed stay is flagged as a conflict', async () => {
+    const stay = {
       unitId: unit[0],
       checkIn: day(6),
       checkOut: day(7),
       adults: 2,
       guest: { fullName: 'Overlap Guest' },
-    });
+    };
+    // A new booking on nights the other site sold is refused until the user confirms
+    // (pilot defect D-02); then it is saved and flagged.
+    const refused = await owner.post('/api/v1/bookings', stay);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.details.reason).toBe('external_block');
+    const b = await owner.post('/api/v1/bookings', { ...stay, acceptExternalOverlap: true });
     expect(b.status).toBe(201);
     const cal = await owner.get(`/api/v1/calendar?from=${day(0)}&to=${day(31)}`);
     const c = cal.body.conflicts.find((x: { type: string }) => x.type === 'external_overlap');

@@ -2,14 +2,14 @@
 
 import { SaveIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { FormField } from '@/components/form-field';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { api, ApiClientError, errorMessage } from '@/lib/api';
+import { api, ApiClientError, errorMessage, isExternalBlockConflict } from '@/lib/api';
 import {
   fromPaise,
   nightsBetween,
@@ -122,6 +122,19 @@ export function BookingForm({
   const [msg, setMsg] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [quoteNote, setQuoteNote] = useState<string>();
+  /** Set when another site's calendar shows the nights as taken (pilot defect D-02). */
+  const [external, setExternal] = useState<string>();
+  const [acceptExternal, setAcceptExternal] = useState(false);
+  // The form is long and the user is at the Save button: bring any message into view
+  // (pilot defect D-04).
+  const msgRef = useRef<HTMLDivElement>(null);
+  const externalRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (msg) msgRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [msg]);
+  useEffect(() => {
+    if (external) externalRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [external]);
 
   /** Fill room revenue from the unit's nightly prices (Pricing), night by night. */
   async function fillFromCalendar() {
@@ -217,6 +230,7 @@ export function BookingForm({
       infants: Number(f.infants || 0),
       channelKey: f.channelKey,
       externalBookingId: f.externalBookingId,
+      ...(acceptExternal ? { acceptExternalOverlap: true } : {}),
     };
     try {
       if (editing) {
@@ -239,6 +253,12 @@ export function BookingForm({
       }
       router.refresh();
     } catch (err) {
+      if (isExternalBlockConflict(err)) {
+        setExternal(err.message);
+        setAcceptExternal(false);
+        setBusy(false);
+        return;
+      }
       const fields = err instanceof ApiClientError ? err.fieldErrors : {};
       setErrors(fields);
       const first = Object.values(fields)[0];
@@ -253,7 +273,11 @@ export function BookingForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
-      {msg ? <Alert variant="error">{msg}</Alert> : null}
+      {msg ? (
+        <div ref={msgRef}>
+          <Alert variant="error">{msg}</Alert>
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -673,6 +697,19 @@ export function BookingForm({
         </CardContent>
       </Card>
 
+      {external ? (
+        <div ref={externalRef} className="flex flex-col gap-2">
+          <Alert variant="warning">{external}</Alert>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={acceptExternal}
+              onChange={(e) => setAcceptExternal(e.target.checked)}
+            />
+            I checked the other site: these nights are free there. Save anyway.
+          </label>
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy || !totals.ok || (!editing && !f.unitId)}>
           <SaveIcon aria-hidden="true" />

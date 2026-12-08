@@ -10,7 +10,10 @@ import type { ImportResult } from '@/lib/properties';
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
-const SUMMARY_LABELS: Record<string, string> = {
+const rowCount = (r: ImportResult) =>
+  typeof r.rows === 'number' ? r.rows : (r.summary?.rows ?? r.rows?.length ?? 0);
+
+const INVENTORY_LABELS: Record<string, string> = {
   propertiesCreated: 'Properties to create',
   propertiesUpdated: 'Properties to update',
   propertiesUnchanged: 'Properties unchanged',
@@ -19,8 +22,11 @@ const SUMMARY_LABELS: Record<string, string> = {
   unitsUnchanged: 'Units unchanged',
 };
 
-async function postCsv(csv: string, dryRun: boolean): Promise<ImportResult> {
-  const res = await fetch(`/api/v1/properties/import${dryRun ? '?dryRun=true' : ''}`, {
+const inventoryDone = (s: Record<string, number>) =>
+  `Imported: ${s.propertiesCreated ?? 0} propert${s.propertiesCreated === 1 ? 'y' : 'ies'} and ${s.unitsCreated ?? 0} unit${s.unitsCreated === 1 ? '' : 's'} created, ${(s.propertiesUpdated ?? 0) + (s.unitsUpdated ?? 0)} updated.`;
+
+async function postCsv(endpoint: string, csv: string, dryRun: boolean): Promise<ImportResult> {
+  const res = await fetch(`${endpoint}${dryRun ? '?dryRun=true' : ''}`, {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'text/csv' },
@@ -37,8 +43,23 @@ async function postCsv(csv: string, dryRun: boolean): Promise<ImportResult> {
   return data as ImportResult;
 }
 
-/** Upload → check (dry run) → confirm. Nothing is written until the file is fully valid. */
-export function CsvImport({ canWrite }: { canWrite: boolean }) {
+/**
+ * Upload → check (dry run) → confirm. Nothing is written until the file is fully valid.
+ * Used for inventory (default) and existing bookings.
+ */
+export function CsvImport({
+  canWrite,
+  endpoint = '/api/v1/properties/import',
+  summaryLabels = INVENTORY_LABELS,
+  describeDone = inventoryDone,
+  readOnlyText = 'Your role can export inventory but not import it.',
+}: {
+  canWrite: boolean;
+  endpoint?: string;
+  summaryLabels?: Record<string, string>;
+  describeDone?: (summary: Record<string, number>) => string;
+  readOnlyText?: string;
+}) {
   const router = useRouter();
   const [file, setFile] = useState<{ name: string; text: string }>();
   const [check, setCheck] = useState<ImportResult>();
@@ -56,7 +77,7 @@ export function CsvImport({ canWrite }: { canWrite: boolean }) {
     setFile({ name: f.name, text });
     setBusy(true);
     try {
-      setCheck(await postCsv(text, true));
+      setCheck(await postCsv(endpoint, text, true));
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -69,7 +90,7 @@ export function CsvImport({ canWrite }: { canWrite: boolean }) {
     setBusy(true);
     setError(undefined);
     try {
-      const r = await postCsv(file.text, false);
+      const r = await postCsv(endpoint, file.text, false);
       if (r.ok) {
         setDone(r);
         setCheck(undefined);
@@ -83,11 +104,7 @@ export function CsvImport({ canWrite }: { canWrite: boolean }) {
   }
 
   if (!canWrite) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Your role can export inventory but not import it.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">{readOnlyText}</p>;
   }
 
   return (
@@ -104,7 +121,12 @@ export function CsvImport({ canWrite }: { canWrite: boolean }) {
           type="file"
           accept=".csv,text/csv"
           className="sr-only"
-          onChange={(e) => onFile(e.target.files?.[0])}
+          onChange={(e) => {
+            void onFile(e.target.files?.[0]);
+            // Let the user choose the same (corrected) file again: browsers only report a
+            // change when the selection differs (found in the pilot).
+            e.target.value = '';
+          }}
         />
       </label>
 
@@ -119,7 +141,8 @@ export function CsvImport({ canWrite }: { canWrite: boolean }) {
         <div className="flex flex-col gap-2">
           <Alert variant="error">
             The file has {check.issues?.length} problem{check.issues?.length === 1 ? '' : 's'}.
-            Nothing was imported. Fix them and choose the file again.
+            Nothing was imported. Fix {check.issues?.length === 1 ? 'it' : 'them'} and choose the
+            file again.
           </Alert>
           <div className="max-h-80 overflow-auto rounded-lg border">
             <table className="w-full text-left text-sm">
@@ -147,16 +170,31 @@ export function CsvImport({ canWrite }: { canWrite: boolean }) {
       {check?.ok ? (
         <div className="flex flex-col gap-3 rounded-lg border p-4">
           <p className="text-sm font-medium">
-            The file is valid ({check.rows} row{check.rows === 1 ? '' : 's'}). Importing will:
+            The file is valid ({rowCount(check)} row{rowCount(check) === 1 ? '' : 's'}). Importing
+            will:
           </p>
           <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-            {Object.entries(check.summary ?? {}).map(([k, v]) => (
-              <div key={k} className="rounded-md bg-muted px-3 py-2">
-                <dt className="text-xs text-muted-foreground">{SUMMARY_LABELS[k] ?? k}</dt>
-                <dd className="text-lg font-semibold tabular-nums">{v}</dd>
-              </div>
-            ))}
+            {Object.entries(check.summary ?? {})
+              .filter(([k]) => summaryLabels[k])
+              .map(([k, v]) => (
+                <div key={k} className="rounded-md bg-muted px-3 py-2">
+                  <dt className="text-xs text-muted-foreground">{summaryLabels[k]}</dt>
+                  <dd className="text-lg font-semibold tabular-nums">{v}</dd>
+                </div>
+              ))}
           </dl>
+          {check.warnings?.length ? (
+            <Alert variant="warning">
+              <p>Worth a look before importing:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {check.warnings.map((w, n) => (
+                  <li key={n}>
+                    Row {w.row}: {w.message}
+                  </li>
+                ))}
+              </ul>
+            </Alert>
+          ) : null}
           <div>
             <Button type="button" onClick={apply} disabled={busy}>
               {busy ? 'Importing…' : 'Import now'}
@@ -165,15 +203,7 @@ export function CsvImport({ canWrite }: { canWrite: boolean }) {
         </div>
       ) : null}
 
-      {done ? (
-        <Alert variant="success">
-          Imported: {done.summary?.propertiesCreated ?? 0} propert
-          {done.summary?.propertiesCreated === 1 ? 'y' : 'ies'} and{' '}
-          {done.summary?.unitsCreated ?? 0} unit{done.summary?.unitsCreated === 1 ? '' : 's'}{' '}
-          created, {(done.summary?.propertiesUpdated ?? 0) + (done.summary?.unitsUpdated ?? 0)}{' '}
-          updated.
-        </Alert>
-      ) : null}
+      {done ? <Alert variant="success">{describeDone(done.summary ?? {})}</Alert> : null}
     </div>
   );
 }

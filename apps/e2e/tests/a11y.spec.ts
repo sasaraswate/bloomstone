@@ -30,6 +30,7 @@ test('main app pages have no serious accessibility problems', async ({ page }) =
     '/properties',
     '/bookings',
     '/bookings/new',
+    '/bookings/import',
     '/calendar',
     '/pricing',
     '/pricing/rules',

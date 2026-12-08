@@ -4,7 +4,7 @@ India-first property management SaaS for short-term rentals: PMS, reservations, 
 calendar, channel management, dynamic pricing, market intelligence, finance, housekeeping,
 notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tenant from day one.
 
-> **Status: playbook Prompt 14 complete (security review, QA and release candidate).** Sign-up, workspaces, team and
+> **Status: playbook Prompt 15 complete (Bloomstone Stays pilot: 16 of 16 scenarios pass, [report](docs/BLOOMSTONE_PILOT_REPORT.md)).** Sign-up, workspaces, team and
 > roles, property/unit management, email over SMTP, manual bookings with lifecycle,
 > payments and history, a central calendar with blocks and concurrency-tested
 > double-booking prevention, iCal calendar sync (dates only) with other sites,
@@ -17,33 +17,35 @@ notifications and subscriptions. Piloted with Bloomstone Stays; built multi-tena
 > console and Razorpay in test mode only (no real charges; prices not set).
 > Prompt 14 added a security review ([findings](docs/SECURITY.md)), guest erasure, security
 > headers, a browser test suite, a load test, backup and restore checks, and Docker deployment
-> files. Nothing is deployed yet.
+> files. Prompt 15 ran the pilot and fixed what it found: existing-booking CSV import, and
+> bookings over nights another site's calendar shows as taken now need confirmation. Nothing is deployed yet.
 > No OTA is connected and no live market data source is connected. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Documentation
 
-| Document                                               | Purpose                                                                            |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| [docs/PRD.md](docs/PRD.md)                             | Product requirements: personas, scope, requirement IDs, risks, acceptance criteria |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)           | System diagram, technology choices, monthly costs (INR), data flows                |
-| [docs/DATABASE.md](docs/DATABASE.md)                   | Data model, ER diagram, tenant isolation, enforced rules, retention                |
-| [docs/PROPERTIES.md](docs/PROPERTIES.md)               | Property/unit rules, API, CSV import format, test results                          |
-| [docs/BOOKINGS.md](docs/BOOKINGS.md)                   | Reservations: lifecycle, money rules, double-booking prevention, API               |
-| [docs/CALENDAR.md](docs/CALENDAR.md)                   | Calendar, date semantics, availability and double-booking prevention               |
-| [docs/ICAL.md](docs/ICAL.md)                           | iCal calendar sync: import, export, security, limits                               |
-| [docs/CHANNELS.md](docs/CHANNELS.md)                   | Channel connectors: capability matrix, sync queue, webhooks, OTA requirements      |
-| [docs/PRICING.md](docs/PRICING.md)                     | Dynamic pricing: modes, formula, rule precedence, overrides, API                   |
-| [docs/MARKET.md](docs/MARKET.md)                       | Competitor rates: CSV format, staleness, comparison, provider contract             |
-| [docs/REPORTS.md](docs/REPORTS.md)                     | Reports and expenses: every formula, worked example, CSV exports                   |
-| [docs/HOUSEKEEPING.md](docs/HOUSEKEEPING.md)           | Checkout cleans from bookings, task flow, maintenance requests                     |
-| [docs/BILLING.md](docs/BILLING.md)                     | Plans, limits, trial and read-only mode, Razorpay test-mode setup, super-admin     |
-| [docs/EMAIL.md](docs/EMAIL.md)                         | Sending email over SMTP (Gmail and others), setup, security, test status           |
-| [docs/SECURITY.md](docs/SECURITY.md)                   | Security and privacy review: findings by severity, guest erasure                   |
-| [docs/TESTING.md](docs/TESTING.md)                     | Test suites, how to run them, latest results and load test                         |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)               | Staging and production setup, environment checklist, releases, rollback            |
-| [docs/OPERATIONS.md](docs/OPERATIONS.md)               | Backups, restore checks, monitoring, background jobs, capacity                     |
-| [docs/adr/](docs/adr/README.md)                        | Architecture decision records                                                      |
-| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What does not work yet, and what never will by design                              |
+| Document                                                           | Purpose                                                                            |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| [docs/PRD.md](docs/PRD.md)                                         | Product requirements: personas, scope, requirement IDs, risks, acceptance criteria |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                       | System diagram, technology choices, monthly costs (INR), data flows                |
+| [docs/DATABASE.md](docs/DATABASE.md)                               | Data model, ER diagram, tenant isolation, enforced rules, retention                |
+| [docs/PROPERTIES.md](docs/PROPERTIES.md)                           | Property/unit rules, API, CSV import format, test results                          |
+| [docs/BLOOMSTONE_PILOT_REPORT.md](docs/BLOOMSTONE_PILOT_REPORT.md) | Pilot results, defects, open issues, go/no-go                                      |
+| [docs/BOOKINGS.md](docs/BOOKINGS.md)                               | Reservations: lifecycle, money rules, double-booking prevention, API               |
+| [docs/CALENDAR.md](docs/CALENDAR.md)                               | Calendar, date semantics, availability and double-booking prevention               |
+| [docs/ICAL.md](docs/ICAL.md)                                       | iCal calendar sync: import, export, security, limits                               |
+| [docs/CHANNELS.md](docs/CHANNELS.md)                               | Channel connectors: capability matrix, sync queue, webhooks, OTA requirements      |
+| [docs/PRICING.md](docs/PRICING.md)                                 | Dynamic pricing: modes, formula, rule precedence, overrides, API                   |
+| [docs/MARKET.md](docs/MARKET.md)                                   | Competitor rates: CSV format, staleness, comparison, provider contract             |
+| [docs/REPORTS.md](docs/REPORTS.md)                                 | Reports and expenses: every formula, worked example, CSV exports                   |
+| [docs/HOUSEKEEPING.md](docs/HOUSEKEEPING.md)                       | Checkout cleans from bookings, task flow, maintenance requests                     |
+| [docs/BILLING.md](docs/BILLING.md)                                 | Plans, limits, trial and read-only mode, Razorpay test-mode setup, super-admin     |
+| [docs/EMAIL.md](docs/EMAIL.md)                                     | Sending email over SMTP (Gmail and others), setup, security, test status           |
+| [docs/SECURITY.md](docs/SECURITY.md)                               | Security and privacy review: findings by severity, guest erasure                   |
+| [docs/TESTING.md](docs/TESTING.md)                                 | Test suites, how to run them, latest results and load test                         |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)                           | Staging and production setup, environment checklist, releases, rollback            |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md)                           | Backups, restore checks, monitoring, background jobs, capacity                     |
+| [docs/adr/](docs/adr/README.md)                                    | Architecture decision records                                                      |
+| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md)             | What does not work yet, and what never will by design                              |
 
 ## Build progress (Claude Build Prompt Playbook)
 

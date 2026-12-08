@@ -28,6 +28,14 @@ extranet (with the OTA's booking ID), and connectors will later use the same imp
   answers 409 naming the other booking. Inquiries and pending bookings hold nothing, but the
   booking page warns about overlaps, and confirming one is refused if the nights are taken.
   Cancelling or marking a no-show releases the nights.
+- **Nights another site shows as taken** (pilot defect D-02): if an imported iCal calendar
+  has an event on any of the nights, creating, editing (dates or unit) or confirming/checking
+  in a booking is refused with `409` and `details.reason = "external_block"`, listing each
+  block's dates and feed label. The form explains it and offers "I checked the other site:
+  these nights are free there. Save anyway."; the API takes `acceptExternalOverlap: true`.
+  Saving anyway is recorded in the audit log, and the calendar still flags the overlap as a
+  conflict. Bookings imported from a channel are not checked this way: they are usually the
+  same booking the calendar shows.
 - **Lifecycle:**
 
   | From                            | Allowed next                   |
@@ -69,6 +77,37 @@ extranet (with the OTA's booking ID), and connectors will later use the same imp
   `booking_events` row (append-only, enforced by a trigger) and an `audit_logs` row. Guest
   personal data is kept out of both: history records only _which_ guest fields changed.
 
+## Importing existing bookings
+
+Pilot defect D-01. **Bookings → Import bookings** (or `POST /bookings/import`, `text/csv`)
+brings in current and past reservations when a business starts using Bloomstone. Download the
+template first (`GET /bookings/import/template`). Up to 2 MB / 2,000 rows per file.
+
+| Column                                                                                                          | Required | Notes                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `property_code`, `unit_code`                                                                                    | Yes      | Codes as on the Properties page (any case). Archived units are refused                                                 |
+| `check_in`, `check_out`                                                                                         | Yes      | `YYYY-MM-DD`                                                                                                           |
+| `guest_name`                                                                                                    | Yes      | Plus optional `guest_email`, `guest_phone`, `guest_country`                                                            |
+| `status`                                                                                                        | No       | `confirmed` (default), `pending`, `inquiry`, `checked_in` (stay in progress), `checked_out` (ended). No cancelled ones |
+| `adults`, `children`, `infants`                                                                                 | No       | Default 1, 0, 0; checked against the unit's capacity                                                                   |
+| `channel`, `external_booking_id`                                                                                | No       | `Booking.com`, `booking_com`, `Airbnb`… are accepted; blank is `manual`                                                |
+| `room_revenue`, `cleaning_fee`, `extra_fees`, `discount_amount`, `tax_amount`, `ota_commission`, `payment_fees` | No       | Room revenue defaults to base rate × nights                                                                            |
+| `internal_notes`                                                                                                | No       |                                                                                                                        |
+
+- **Preview first** (`?dryRun=true`): every row is checked against the database, nothing is
+  saved.
+- **All-or-nothing:** if any row has a problem (unknown unit, overlap with an existing
+  booking or another row in the file, too many guests, unknown channel, an ended stay not
+  marked `checked_out`…), nothing is saved and every problem is listed by row number (the
+  header is row 1).
+- **Safe to repeat:** a row whose channel + external ID exists, or (without an ID) whose
+  unit, dates and guest name match an open booking, is reported as unchanged.
+- An overlap with an imported iCal calendar is a **warning**, not an error: it is probably
+  the same booking.
+- Past stays (`checked_out`) get no cleaning task. Each booking's history starts with an
+  `imported` event; the audit log records counts only, no guest data.
+- **Only import data you are authorised to use.** Same roles as creating bookings.
+
 ## Permissions
 
 | Action                                               | Roles                             |
@@ -82,7 +121,7 @@ extranet (with the OTA's booking ID), and connectors will later use the same imp
 | Method | Path                                | Purpose                                                                                                                                                                      |
 | ------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/bookings`                         | List: `q` (guest, phone, email, reference, source ID), `status` (comma list), `propertyId`, `unitId`, `channel`, `from`/`to` (stays overlapping), `sort`, `page`, `pageSize` |
-| POST   | `/bookings`                         | Create (status inquiry, pending or confirmed)                                                                                                                                |
+| POST   | `/bookings`                         | Create (status inquiry, pending or confirmed; `acceptExternalOverlap`)                                                                                                       |
 | GET    | `/bookings/:id`                     | Detail: money, payments, balance, history, overlaps, allowed next statuses                                                                                                   |
 | PATCH  | `/bookings/:id`                     | Edit                                                                                                                                                                         |
 | POST   | `/bookings/:id/status`              | `{status}`: confirm, check in/out, no-show                                                                                                                                   |
@@ -92,6 +131,8 @@ extranet (with the OTA's booking ID), and connectors will later use the same imp
 | GET    | `/bookings/summary`                 | Today's arrivals, departures, in-house, next 30 days                                                                                                                         |
 | GET    | `/bookings/channels`                | Sources a booking can be entered under                                                                                                                                       |
 | POST   | `/bookings/sample`                  | Add the demo reservations to the sample units                                                                                                                                |
+| GET    | `/bookings/import/template`         | CSV template for importing existing bookings                                                                                                                                 |
+| POST   | `/bookings/import`                  | Import existing bookings (`text/csv`; `?dryRun=true` to preview)                                                                                                             |
 
 ## Demo data
 
@@ -104,6 +145,7 @@ percentages in them are example figures only.
 
 ## Tests
 
+- `apps/api/test/bookings/booking-import.test.ts`: CSV import (preview, all-or-nothing, re-import, roles, other workspace).
 - `apps/api/test/bookings/financials.test.ts`: money maths, rounding, payment status.
 - `apps/api/test/bookings/bookings.test.ts`: 11 end-to-end API tests, covering:
   - create and validation

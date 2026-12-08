@@ -1,15 +1,22 @@
 # Known limitations
 
-Kept current with every milestone. Last updated: playbook Prompt 14 (2026-12-07).
+Kept current with every milestone. Last updated: playbook Prompt 15 (2026-12-08).
 
-## Current state (playbook Prompt 14)
+## Current state (playbook Prompt 15)
+
+- **Pilot** ([BLOOMSTONE_PILOT_REPORT.md](BLOOMSTONE_PILOT_REPORT.md)): 16 of 16 scenarios
+  pass with labelled test data. No real or approved Bloomstone booking data has been
+  imported yet; nothing is deployed; off-site backups (S-09) are still open.
+- Booking CSV import does not import cancelled bookings, payments, tax lines (only a tax
+  amount) or guest notes, and never updates an existing booking (matching rows are reported
+  as unchanged).
 
 - Working today: sign-up and workspaces, team and roles, properties and units, bookings with
   payments, the calendar, iCal sync (dates only), pricing recommendations, competitor rates,
   the channel connector framework (mock connector only), reports, expenses, housekeeping
   and maintenance.
 - **Bookings:** no OTA is connected, so OTA bookings are typed in by hand (with the OTA's
-  booking ID, which prevents duplicates). No calendar view yet (Prompt 7). Minimum stay,
+  booking ID, which prevents duplicates), or imported by CSV. No calendar view yet (Prompt 7). Minimum stay,
   closed-to-arrival and owner/maintenance blocks are not checked when booking yet (Prompt 7).
   One tax line per booking can be entered in the form (the API accepts up to 5). The booking
   form lists at most 100 active units. Payment dates entered as a day are stored at noon

@@ -260,6 +260,80 @@ describe.skipIf(!authConfigured)('calendar and availability', () => {
     expect((await owner.get(`/api/v1/calendar?from=${day(0)}&to=${day(90)}`)).status).toBe(400);
   });
 
+  it('refuses bookings on nights another site sold (iCal) unless the user confirms (pilot D-02)', async () => {
+    const u = unit[4]!;
+    const feed = await h.owner.db.execute<{ id: string }>(
+      sql`insert into calendar_feeds (tenant_id, unit_id, direction, label, url, source_key)
+          values (${tenantId}, ${u}, 'import', 'Airbnb listing', 'https://example.test/a.ics', 'airbnb') returning id`,
+    );
+    await h.owner.db.execute(
+      sql`insert into inventory_blocks (tenant_id, unit_id, block_type, start_date, end_date, calendar_feed_id, external_uid, external_summary)
+          values (${tenantId}, ${u}, 'external', ${day(130)}, ${day(133)}, ${feed.rows[0]!.id}, 'uid-d02', 'Reserved')`,
+    );
+
+    // New booking over the imported block: refused, naming the dates and the feed.
+    const refused = await book(u, 131, 132);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.details).toMatchObject({
+      reason: 'external_block',
+      blocks: [{ startDate: day(130), endDate: day(133), feedLabel: 'Airbnb listing' }],
+    });
+    expect(refused.body.error.message).toMatch(/Airbnb listing/);
+    // Adjacent nights are fine (the block's end date is not a night).
+    expect((await book(u, 133, 135)).status).toBe(201);
+    // Pending and inquiry hold no nights, so they are not checked…
+    const pending = await book(u, 130, 131, { status: 'pending' });
+    expect(pending.status).toBe(201);
+    // …but confirming one is, and can be accepted after checking the other site.
+    const confirm = await owner.post(`/api/v1/bookings/${pending.body.id}/status`, {
+      status: 'confirmed',
+    });
+    expect(confirm.status).toBe(409);
+    expect(confirm.body.error.details.reason).toBe('external_block');
+    expect(
+      (
+        await owner.post(`/api/v1/bookings/${pending.body.id}/status`, {
+          status: 'confirmed',
+          acceptExternalOverlap: true,
+        })
+      ).status,
+    ).toBe(200);
+
+    // Accepted on create: saved, flagged on the calendar, and recorded in the audit log.
+    const accepted = await book(u, 131, 132, { acceptExternalOverlap: true });
+    expect(accepted.status).toBe(201);
+    const audit = await h.owner.db.execute<{ metadata: Record<string, unknown> }>(
+      sql`select after as metadata from audit_logs where tenant_id = ${tenantId} and entity_id = ${accepted.body.id} and action = 'booking.created'`,
+    );
+    expect(audit.rows[0]!.metadata).toMatchObject({ externalOverlapAccepted: 1 });
+    const cal = await owner.get(`/api/v1/calendar?from=${day(128)}&to=${day(136)}&unitId=${u}`);
+    expect(cal.body.conflicts.map((c: { type: string }) => c.type)).toContain('external_overlap');
+
+    // Moving another stay onto the block: refused the same way unless accepted.
+    const other = await book(u, 136, 137);
+    const move = { checkIn: day(132), checkOut: day(133) };
+    const moved = await owner.patch(`/api/v1/bookings/${other.body.id}`, move);
+    expect(moved.status).toBe(409);
+    expect(moved.body.error.details.reason).toBe('external_block');
+    expect(
+      (
+        await owner.patch(`/api/v1/bookings/${other.body.id}`, {
+          ...move,
+          acceptExternalOverlap: true,
+        })
+      ).status,
+    ).toBe(200);
+    // A cancelled (removed) import no longer blocks anything.
+    await h.owner.db.execute(
+      sql`update inventory_blocks set status = 'cancelled' where external_uid = 'uid-d02'`,
+    );
+    const after = await owner.post(`/api/v1/bookings/${accepted.body.id}/cancel`, {
+      reason: 'Test cleanup',
+    });
+    expect(after.status).toBe(200);
+    expect((await book(u, 131, 132)).status).toBe(201);
+  });
+
   it('enforces roles and tenant isolation', async () => {
     const reader = await memberWithRole(h, owner, 'read_only');
     reader.tenantHeader = tenantId;

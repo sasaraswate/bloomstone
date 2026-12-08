@@ -141,9 +141,12 @@ export interface HistoryItem {
 export interface ImportResult {
   ok: boolean;
   dryRun: boolean;
-  rows?: number;
+  /** Inventory: the number of rows. Bookings: one entry per row (the count is summary.rows). */
+  rows?: number | unknown[];
   summary?: Record<string, number>;
   issues?: { row: number; column?: string; message: string }[];
+  /** Rows that import but deserve a look (bookings). */
+  warnings?: { row: number; column?: string; message: string }[];
 }
 
 /** A unit as edited in forms before it is saved. */
