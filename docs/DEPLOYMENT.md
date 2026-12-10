@@ -1,8 +1,9 @@
 # Deployment: staging, production, releases and rollback
 
-Playbook Prompt 14. **Nothing is deployed yet.** The hosting provider and region are still
-open (PRD D-02). These files are ready, and CI builds and starts both images on every push.
-The full Compose stack has not run on a real server yet.
+Playbook Prompt 14. Hosting chosen on 2026-12-10 (DECISIONS row 95): **one OVHcloud VPS-1
+in Singapore** (2 vCore, 4 GB, 40 GB NVMe, Ubuntu 24.04, about ₹504 a month before GST).
+OVHcloud offers no VPS in India; Singapore is the nearest region. The first real deployment
+uses the one-command install below. CI builds and starts both images on every push.
 
 | File                             | Purpose                                                                                      |
 | -------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -12,6 +13,41 @@ The full Compose stack has not run on a real server yet.
 | `deploy/Caddyfile`               | HTTPS with automatic Let's Encrypt certificates, HSTS, 5 MB body limit, proxy to the web app |
 | `deploy/compose.env.example`     | Settings Compose reads (domain, database admin password, backups). Not passed to containers. |
 | `deploy/api.env.example`         | The API's settings (the checklist below)                                                     |
+| `scripts/ops/install-server.sh`  | One-command install and update on a fresh Ubuntu server (below)                              |
+
+## One-command install
+
+On a fresh Ubuntu 24.04 server, as root (for example in the provider's web console):
+
+```bash
+apt-get update && apt-get install -y git && git clone https://github.com/sasaraswate/bloomstone /opt/bloomstone
+bash /opt/bloomstone/scripts/ops/install-server.sh --email you@example.com
+```
+
+Add `--domain app.example.in` once a DNS `A` record points at the server. Without it, the
+script uses `<ip-with-dashes>.sslip.io`, a free name that resolves to the server's IP, so
+HTTPS works before you own a domain. The script:
+
+1. installs Docker, Compose, git and a firewall that allows SSH, HTTP and HTTPS only;
+2. adds 2 GB of swap (the image build needs more than 4 GB at peak);
+3. creates every password and key **on the server** with `openssl` and writes them to
+   `deploy/.env` and `deploy/api.env` (mode 600). Nothing secret passes through chat, email
+   or GitHub. Existing files are never overwritten;
+4. creates the four database roles, builds the images, applies migrations, loads the plan
+   catalogue and starts Caddy, the web app, the API and PostgreSQL;
+5. adds the daily local backup (02:15, kept 14 days) and checks `https://<domain>/health/ready`.
+
+Then:
+
+- Create your owner account at `https://<domain>/signup`.
+- Close sign-up to strangers: `bash /opt/bloomstone/scripts/ops/install-server.sh --close-signup`
+  (`SIGNUP_MODE=invite_only`). People you invite can still create their account from the
+  invitation link; nobody else can.
+- **Update** to the newest code: run the install command again. It fetches `main` (or
+  `--ref <tag>`), rebuilds, migrates and restarts, keeping the settings and data.
+- Email starts as `EMAIL_TRANSPORT=none` (no password-reset emails). Add SMTP in
+  `deploy/api.env` ([EMAIL.md](EMAIL.md)) and run the script again.
+- **Off-site backups are still required before real guest data** (SECURITY.md S-09).
 
 ## Staging
 
@@ -90,6 +126,7 @@ marked ✋ fails.
 | `CHANNEL_MOCK_ENABLED`                                                                     | leave unset        | ✋ refused in production                                                                                                                                 |
 | `LOG_LEVEL`                                                                                | `info`             | `LOG_PRETTY` off in production                                                                                                                           |
 | `PRODUCT_ANALYTICS_ENABLED`                                                                | default on         | Usage events without personal data ([launch/ANALYTICS.md](launch/ANALYTICS.md)); `false` records nothing                                                 |
+| `SIGNUP_MODE`                                                                              | default `open`     | `invite_only`: only someone with a pending invitation for that email can create an account. Set after the first owner signs up.                          |
 | `TRIAL_DAYS`, `BILLING_GRACE_DAYS`                                                         | defaults 30 / 7    |                                                                                                                                                          |
 | `RATE_LIMIT_ENABLED`, `ICAL_SYNC_ENABLED`, `CHANNEL_SYNC_ENABLED`, `BILLING_SWEEP_ENABLED` | default on         | Leave on                                                                                                                                                 |
 
@@ -167,7 +204,9 @@ Production:
 
 ## Costs
 
-Nothing here adds a cost until you choose hosting:
+Chosen hosting (2026-12-10): OVHcloud VPS-1, Singapore, ₹504 a month before GST (≈₹595
+with 18% GST), no commitment. The provider's automated backup option was included free as a
+promotion; it may later cost about ₹40 a month and can be switched off. Planning ranges:
 
 | Item                          | Monthly (INR)                                                                                   |
 | ----------------------------- | ----------------------------------------------------------------------------------------------- |

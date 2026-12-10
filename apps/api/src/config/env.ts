@@ -69,6 +69,10 @@ const baseEnvSchema = z.object({
   // Used to find the client IP for rate limiting. Never set higher than the real number:
   // clients could then spoof their IP with X-Forwarded-For.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  // Who may create an account. open = anyone (the default); invite_only = only someone with
+  // a pending invitation for that email address, so a server used by one business is not
+  // open to strangers. Set it after the first owner account exists (docs/DEPLOYMENT.md).
+  SIGNUP_MODE: z.enum(['open', 'invite_only']).default('open'),
   // Free-trial length for newly created workspaces.
   TRIAL_DAYS: z.coerce.number().int().min(0).max(90).default(30),
   // Days a workspace keeps full access after a renewal payment fails (docs/BILLING.md).

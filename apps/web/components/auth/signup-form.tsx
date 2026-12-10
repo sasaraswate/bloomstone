@@ -25,10 +25,13 @@ export function SignupForm({ next, email }: { next: string; email?: string }) {
     }
     setPending(true);
     setError(undefined);
+    // Coming from an invitation link: send its token, which invite-only servers require.
+    const invite = /^\/invite\/([A-Za-z0-9_-]{32,64})$/.exec(next)?.[1];
     const { error } = await authClient.signUp.email({
       name: String(form.get('name')).trim(),
       email: String(form.get('email')).trim(),
       password,
+      fetchOptions: invite ? { headers: { 'x-bloomstone-invite': invite } } : undefined,
     });
     if (error) {
       setError(authErrorMessage(error.status === 401 ? { ...error, status: 400 } : error));

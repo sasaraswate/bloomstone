@@ -197,16 +197,16 @@ grows with each customer is your time.
 
 ## 5. Controlled beta
 
-| Item          | Plan                                                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Who           | Bloomstone Stays plus 5–8 operators matching the ideal customer profile, from your network. Prefer a mix of Konkan, Goa and one hill-station operator.                                      |
-| How they join | You send each one the sign-up link. The sign-up page is open but not advertised (closing it to invited people only is backlog item 17). You set their plan (Professional) by hand in Admin. |
-| Price         | Free for 60 days (30-day beta plus 30 days to decide), then the founding-customer price you choose. No card details are collected.                                                          |
-| Agreement     | The [beta agreement checklist](legal/BETA_AGREEMENT_CHECKLIST.md) is signed before any real guest data is imported.                                                                         |
-| Onboarding    | A 45-minute call ([ONBOARDING.md](ONBOARDING.md)): import inventory, import bookings, add iCal feeds, invite team.                                                                          |
-| Support       | WhatsApp group per customer plus email ([SUPPORT.md](SUPPORT.md)); a weekly 15-minute check-in.                                                                                             |
-| Feedback      | The in-app Feedback button, the weekly check-in, and a day-25 interview ([FEEDBACK.md](FEEDBACK.md)).                                                                                       |
-| Decision      | Day 30: go/no-go against [BETA_METRICS.md](BETA_METRICS.md).                                                                                                                                |
+| Item          | Plan                                                                                                                                                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who           | Bloomstone Stays plus 5–8 operators matching the ideal customer profile, from your network. Prefer a mix of Konkan, Goa and one hill-station operator.                                                                       |
+| How they join | You send each one the sign-up link. The sign-up page is open but not advertised (it can be closed to invited people only with `SIGNUP_MODE=invite_only`, DEPLOYMENT.md). You set their plan (Professional) by hand in Admin. |
+| Price         | Free for 60 days (30-day beta plus 30 days to decide), then the founding-customer price you choose. No card details are collected.                                                                                           |
+| Agreement     | The [beta agreement checklist](legal/BETA_AGREEMENT_CHECKLIST.md) is signed before any real guest data is imported.                                                                                                          |
+| Onboarding    | A 45-minute call ([ONBOARDING.md](ONBOARDING.md)): import inventory, import bookings, add iCal feeds, invite team.                                                                                                           |
+| Support       | WhatsApp group per customer plus email ([SUPPORT.md](SUPPORT.md)); a weekly 15-minute check-in.                                                                                                                              |
+| Feedback      | The in-app Feedback button, the weekly check-in, and a day-25 interview ([FEEDBACK.md](FEEDBACK.md)).                                                                                                                        |
+| Decision      | Day 30: go/no-go against [BETA_METRICS.md](BETA_METRICS.md).                                                                                                                                                                 |
 
 **Before inviting the first external operator:**
 
@@ -224,25 +224,25 @@ Ranked by **customer value** (V), **risk** if left undone (R) and **cost** (C: �
 build effort), each 1–3. Priority is roughly V + R − C. "Needs you" means a decision or an
 account only you can make.
 
-| #   | Item                                                                        | V   | R   | C   | Why / notes                                                                         | Needs you          |
-| --- | --------------------------------------------------------------------------- | --- | --- | --- | ----------------------------------------------------------------------------------- | ------------------ |
-| 1   | Off-site backups (S-09)                                                     | 2   | 3   | 1   | Losing the server must not lose customer data. ₹0–200/month.                        | Provider           |
-| 2   | Deploy: VPS, domain, TLS                                                    | 3   | 3   | 2   | Nothing works for customers without it. ₹1,000–2,100/month lean.                    | Provider, domain   |
-| 3   | Uptime monitor and status page (S-10)                                       | 2   | 3   | 1   | Know about outages before customers do. Free tier.                                  | Account            |
-| 4   | Legal review of terms, privacy, data processing, subscription terms         | 2   | 3   | 2   | Required before real guest data and before billing. Lawyer's fee is one-off.        | Lawyer             |
-| 5   | Verify iCal with real Airbnb, Booking.com and MakeMyTrip feeds              | 3   | 3   | 1   | The core promise for every customer. Uses Bloomstone Stays' own listings.           | Access to listings |
-| 6   | Real system email account tested (invites, password reset)                  | 2   | 2   | 1   | Customers cannot invite staff or reset passwords otherwise.                         | Account            |
-| 7   | Publish the help centre (static pages on the app domain)                    | 2   | 1   | 1   | The articles are written; they need to be reachable without a GitHub account.       | –                  |
-| 8   | Refresh a unit's iCal feeds automatically before confirming a booking       | 3   | 2   | 1   | Narrows the double-booking window, which is the biggest risk customers carry today. | –                  |
-| 9   | Guest booking confirmation and receipt (PDF/email)                          | 3   | 1   | 2   | Frequently expected by direct-booking guests.                                       | –                  |
-| 10  | Live billing (after the checklist in §4)                                    | 2   | 2   | 2   | Revenue. Razorpay fee per payment.                                                  | Prices, CA, KYC    |
-| 11  | Photo upload                                                                | 1   | 1   | 2   | Needs object storage (small monthly cost).                                          | Provider           |
-| 12  | WhatsApp notifications (arrivals, housekeeping)                             | 3   | 1   | 3   | High value in India; Meta charges per message and needs a business account.         | Cost approval      |
-| 13  | Automatic anonymisation of old guest data; log retention purge (S-15)       | 1   | 2   | 1   | DPDP: keep personal data no longer than needed.                                     | Retention period   |
-| 14  | First OTA connector (apply for partner programmes now; build when approved) | 3   | 1   | 3   | Biggest feature gap, but blocked on OTA approval, often months.                     | Applications       |
-| 15  | Owner statements for property managers                                      | 2   | 1   | 2   | Opens a second customer segment.                                                    | –                  |
-| 16  | Market data provider integration                                            | 2   | 1   | 3   | Paid per listing or market.                                                         | Cost approval      |
-| 17  | Invite-only sign-up switch for the beta                                     | 1   | 2   | 1   | Stops strangers from creating trial workspaces before support is ready.             | –                  |
+| #   | Item                                                                            | V   | R   | C   | Why / notes                                                                         | Needs you          |
+| --- | ------------------------------------------------------------------------------- | --- | --- | --- | ----------------------------------------------------------------------------------- | ------------------ |
+| 1   | Off-site backups (S-09)                                                         | 2   | 3   | 1   | Losing the server must not lose customer data. ₹0–200/month.                        | Provider           |
+| 2   | Deploy: VPS, domain, TLS                                                        | 3   | 3   | 2   | Nothing works for customers without it. ₹1,000–2,100/month lean.                    | Provider, domain   |
+| 3   | Uptime monitor and status page (S-10)                                           | 2   | 3   | 1   | Know about outages before customers do. Free tier.                                  | Account            |
+| 4   | Legal review of terms, privacy, data processing, subscription terms             | 2   | 3   | 2   | Required before real guest data and before billing. Lawyer's fee is one-off.        | Lawyer             |
+| 5   | Verify iCal with real Airbnb, Booking.com and MakeMyTrip feeds                  | 3   | 3   | 1   | The core promise for every customer. Uses Bloomstone Stays' own listings.           | Access to listings |
+| 6   | Real system email account tested (invites, password reset)                      | 2   | 2   | 1   | Customers cannot invite staff or reset passwords otherwise.                         | Account            |
+| 7   | Publish the help centre (static pages on the app domain)                        | 2   | 1   | 1   | The articles are written; they need to be reachable without a GitHub account.       | –                  |
+| 8   | Refresh a unit's iCal feeds automatically before confirming a booking           | 3   | 2   | 1   | Narrows the double-booking window, which is the biggest risk customers carry today. | –                  |
+| 9   | Guest booking confirmation and receipt (PDF/email)                              | 3   | 1   | 2   | Frequently expected by direct-booking guests.                                       | –                  |
+| 10  | Live billing (after the checklist in §4)                                        | 2   | 2   | 2   | Revenue. Razorpay fee per payment.                                                  | Prices, CA, KYC    |
+| 11  | Photo upload                                                                    | 1   | 1   | 2   | Needs object storage (small monthly cost).                                          | Provider           |
+| 12  | WhatsApp notifications (arrivals, housekeeping)                                 | 3   | 1   | 3   | High value in India; Meta charges per message and needs a business account.         | Cost approval      |
+| 13  | Automatic anonymisation of old guest data; log retention purge (S-15)           | 1   | 2   | 1   | DPDP: keep personal data no longer than needed.                                     | Retention period   |
+| 14  | First OTA connector (apply for partner programmes now; build when approved)     | 3   | 1   | 3   | Biggest feature gap, but blocked on OTA approval, often months.                     | Applications       |
+| 15  | Owner statements for property managers                                          | 2   | 1   | 2   | Opens a second customer segment.                                                    | –                  |
+| 16  | Market data provider integration                                                | 2   | 1   | 3   | Paid per listing or market.                                                         | Cost approval      |
+| 17  | ~~Invite-only sign-up switch for the beta~~ **Done 2026-12-10 (`SIGNUP_MODE`)** | 1   | 2   | 1   | Stops strangers from creating trial workspaces before support is ready.             | –                  |
 
 **Order:**
 
