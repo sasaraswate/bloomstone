@@ -11,7 +11,10 @@ import { getMe } from '@/lib/me.server';
 export const metadata: Metadata = { title: 'Import bookings' };
 
 const COLUMNS: [string, string][] = [
-  ['property_code *, unit_code *', 'The codes from Properties, e.g. GOA and G-101.'],
+  [
+    'property_code *, unit_code *',
+    'The codes from Properties, e.g. GOA and G-101. One guest with several units: list them in one row, separated by commas, e.g. "D-101,D-102,D-103". That row becomes one booking per unit, with the guests and amounts shared out evenly.',
+  ],
   ['check_in *, check_out *', 'YYYY-MM-DD. Check-out is the day the guest leaves.'],
   [
     'status',
@@ -56,7 +59,8 @@ export default async function ImportBookingsPage() {
           <CardHeader>
             <CardTitle>Template</CardTitle>
             <CardDescription>
-              One row per booking. The template has two example rows; replace them with your own.
+              One row per booking (several units in one row for a group). The template has three
+              example rows; replace them with your own.
             </CardDescription>
           </CardHeader>
           <CardContent>

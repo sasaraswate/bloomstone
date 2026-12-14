@@ -176,6 +176,83 @@ describe.skipIf(!authConfigured)('booking import', () => {
     expect(byRow[8]).toBe('status: This stay has ended: import it as checked_out');
   });
 
+  it('imports one guest’s several units from one row, sharing guests and amounts', async () => {
+    const before = await count();
+    const file = csv(
+      `GOA,"G-101, g-102,G-201",${day(120)},${day(122)},confirmed,Group Guest,6,1,airbnb,HMGRP01,10000.01,300,`,
+    );
+    const dry = await owner.postCsv(`${B}/import?dryRun=true`, file);
+    expect(dry.body).toMatchObject({ ok: true, summary: { rows: 1, created: 3, unchanged: 0 } });
+    expect(await count()).toBe(before);
+
+    const run = await owner.postCsv(`${B}/import`, file);
+    expect(run.body).toMatchObject({ ok: true, summary: { rows: 1, created: 3, unchanged: 0 } });
+    expect(await count()).toBe(before + 3);
+    const list = (await owner.get(`${B}?view=all&q=Group%20Guest`)).body.items;
+    expect(list).toHaveLength(3);
+    const group = await Promise.all(
+      list.map(async (b: { id: string }) => (await owner.get(`${B}/${b.id}`)).body),
+    );
+    group.sort((a, b) => a.internalNotes.localeCompare(b.internalNotes));
+    const unitCodes = await h.owner.db.execute<{ code: string }>(
+      sql`select u.code from bookings b join units u on u.id = b.unit_id
+          where b.tenant_id = ${tenantId} and b.internal_notes like 'Group booking%' order by b.internal_notes`,
+    );
+    expect(unitCodes.rows.map((r) => r.code)).toEqual(['G-101', 'G-102', 'G-201']);
+    expect(group.map((b) => [b.adults, b.children])).toEqual([
+      [2, 1],
+      [2, 0],
+      [2, 0],
+    ]);
+    // Amounts are shared to the paisa; leftovers go to the first units.
+    expect(group.map((b) => b.financials.roomRevenue)).toEqual(['3333.34', '3333.34', '3333.33']);
+    expect(group.map((b) => b.financials.taxAmount)).toEqual(['100.00', '100.00', '100.00']);
+    // The OTA booking ID is kept once (on the first unit); each booking names the group.
+    expect(group.map((b) => b.externalBookingId)).toEqual(['HMGRP01', null, null]);
+    expect(group[1].internalNotes).toBe(
+      'Group booking 2 of 3 (G-101, G-102, G-201), booking ID HMGRP01',
+    );
+
+    const again = await owner.postCsv(`${B}/import`, file);
+    expect(again.body).toMatchObject({ ok: true, summary: { rows: 1, created: 0, unchanged: 3 } });
+    expect(await count()).toBe(before + 3);
+  });
+
+  it('refuses a group row it cannot split, and the same booking ID on two rows', async () => {
+    const before = await count();
+    const r = await owner.postCsv(
+      `${B}/import`,
+      csv(
+        `GOA,"G-101,G-102",${day(130)},${day(132)},confirmed,One Adult,1,0,direct,,,,`,
+        `GOA,"G-101,G-101",${day(130)},${day(132)},confirmed,Twice Listed,2,0,direct,,,,`,
+        `GOA,G-101,${day(140)},${day(142)},confirmed,Split Rows,2,0,airbnb,HMSPLIT,,,`,
+        `GOA,G-102,${day(140)},${day(142)},confirmed,Split Rows,2,0,airbnb,HMSPLIT,,,`,
+      ),
+    );
+    expect(r.body.ok).toBe(false);
+    expect(await count()).toBe(before);
+    expect(r.body.issues).toEqual([
+      { row: 2, column: 'adults', message: 'a group booking needs at least one adult per unit' },
+      { row: 3, column: 'unit_code', message: 'the same unit is listed twice' },
+      {
+        row: 5,
+        column: 'external_booking_id',
+        message:
+          'Booking ID HMSPLIT is already on row 4. For one guest with several units, put them in one row, e.g. unit_code "D-101,D-102"',
+      },
+    ]);
+
+    // A unit of a group that cannot take the booking is named in the issue.
+    const busy = await owner.postCsv(
+      `${B}/import`,
+      csv(`GOA,"G-201,G-101",${day(120)},${day(121)},confirmed,Busy Group,2,0,direct,,,,`),
+    );
+    expect(busy.body.ok).toBe(false);
+    expect(busy.body.issues).toHaveLength(2);
+    expect(busy.body.issues[0].message).toMatch(/^G-201: These dates overlap booking BK-/);
+    expect(busy.body.issues[1].message).toMatch(/^G-101: These dates overlap booking BK-/);
+  });
+
   it('checks the header and the file', async () => {
     const missing = await owner.postCsv(`${B}/import`, 'property_code,unit_code\nGOA,G-101\n');
     expect(missing.body.ok).toBe(false);

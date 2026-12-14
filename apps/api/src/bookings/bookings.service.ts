@@ -801,13 +801,15 @@ export class BookingsService {
           unitRows.map((r) => [`${r.property.code.toUpperCase()}/${r.unit.code.toUpperCase()}`, r]),
         );
         for (const p of plan.bookings) {
+          // A group row (several units) becomes several bookings: name the unit in its issues.
           const fail = (column: string | undefined, message: string) => {
-            issues.push({ row: p.row, column, message });
+            const prefix = p.group && !message.includes(p.unitCode) ? `${p.unitCode}: ` : '';
+            issues.push({ row: p.row, column, message: prefix + message });
           };
           await this.importRow(tx, actor, p, unitByCode, fail, warnings, rows);
         }
         const summary = {
-          rows: plan.bookings.length,
+          rows: new Set(plan.bookings.map((b) => b.row)).size,
           created: rows.filter((r) => r.result === 'created').length,
           unchanged: rows.filter((r) => r.result === 'unchanged').length,
         };

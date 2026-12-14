@@ -85,7 +85,7 @@ template first (`GET /bookings/import/template`). Up to 2 MB / 2,000 rows per fi
 
 | Column                                                                                                          | Required | Notes                                                                                                                  |
 | --------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `property_code`, `unit_code`                                                                                    | Yes      | Codes as on the Properties page (any case). Archived units are refused                                                 |
+| `property_code`, `unit_code`                                                                                    | Yes      | Codes as on the Properties page (any case). Archived units are refused. Several units comma-separated for a group      |
 | `check_in`, `check_out`                                                                                         | Yes      | `YYYY-MM-DD`                                                                                                           |
 | `guest_name`                                                                                                    | Yes      | Plus optional `guest_email`, `guest_phone`, `guest_country`                                                            |
 | `status`                                                                                                        | No       | `confirmed` (default), `pending`, `inquiry`, `checked_in` (stay in progress), `checked_out` (ended). No cancelled ones |
@@ -94,6 +94,16 @@ template first (`GET /bookings/import/template`). Up to 2 MB / 2,000 rows per fi
 | `room_revenue`, `cleaning_fee`, `extra_fees`, `discount_amount`, `tax_amount`, `ota_commission`, `payment_fees` | No       | Room revenue defaults to base rate × nights                                                                            |
 | `internal_notes`                                                                                                | No       |                                                                                                                        |
 
+- **One guest, several units (group booking):** list the units in one row, comma-separated:
+  `unit_code` `"D-101,D-102,D-103"` (spreadsheet apps add the quotes when saving as CSV). Up to
+  20 units per row. The row becomes one booking per unit, each with the guest's details.
+  Adults, children, infants and every amount are shared out evenly (leftover guests and paise
+  go to the first units, so the parts add up exactly); each unit needs at least one adult and
+  its own capacity is checked. An OTA booking ID is kept on the first unit's booking (the
+  database allows an ID once per channel); every booking's internal notes name the group, e.g.
+  `Group booking 2 of 3 (D-101, D-102, D-103), booking ID HM123`. The same booking ID on two
+  separate rows is refused with a pointer to this form (before, the second row was skipped as
+  a re-import, so a villa went missing without warning).
 - **Preview first** (`?dryRun=true`): every row is checked against the database, nothing is
   saved.
 - **All-or-nothing:** if any row has a problem (unknown unit, overlap with an existing
