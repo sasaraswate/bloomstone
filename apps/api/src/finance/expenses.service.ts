@@ -6,7 +6,8 @@ import { ApiError } from '../common/errors/api-error.js';
 import { recordAudit } from '../db/audit.js';
 import type { DatabaseHandle, Transaction } from '../db/client.js';
 import { DATABASE } from '../db/database.module.js';
-import { expenses, properties, units } from '../db/schema/index.js';
+import { expenses, properties, units, users } from '../db/schema/index.js';
+import { can } from '../auth/permissions.js';
 import { withTenant } from '../db/tenant-context.js';
 import type { Actor } from '../tenancy/tenancy.service.js';
 import { insertDemoExpenses } from './demo-expenses.js';
@@ -24,9 +25,16 @@ const MAX_DAYS_AHEAD = 366;
 const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
+/** Whether the actor sees every expense in the workspace, or only those they added. */
+export const seesAllExpenses = (actor: Actor) => can(actor.role, 'finance.read');
+/** Whether the actor may change or delete expenses other members added. */
+const changesAnyExpense = (actor: Actor) => can(actor.role, 'finance.write');
+
 /**
- * Property expenses (playbook Prompt 12). Amounts are positive, in the property's currency,
- * dated with a local date. Owners and admins (finance.write) record them; managers can view.
+ * Property expenses (playbook Prompt 12; Expenses tab). Amounts are positive, in the
+ * property's currency, dated with a local date. Staff (expenses.record) record them and see,
+ * change and delete only their own; owners, admins and managers see all (finance.read);
+ * owners and admins change any (finance.write). Someone else's expense reads as not found.
  * Deleting is an explicit action recorded in the audit log with the deleted values.
  */
 @Injectable()
@@ -46,12 +54,15 @@ export class ExpensesService {
     return Object.entries(EXPENSE_CATEGORY_LABELS).map(([key, label]) => ({ key, label }));
   }
 
+  /** Loads an expense the actor may change: any for finance.write, otherwise their own. */
   private async load(tx: Transaction, actor: Actor, id: string): Promise<Expense> {
     const [e] = await tx
       .select()
       .from(expenses)
       .where(and(eq(expenses.tenantId, actor.tenantId), eq(expenses.id, id)));
-    if (!e) throw new ApiError('NOT_FOUND', 'Expense not found');
+    if (!e || (!changesAnyExpense(actor) && e.createdByUserId !== actor.actorUserId)) {
+      throw new ApiError('NOT_FOUND', 'Expense not found');
+    }
     return e;
   }
 
@@ -103,7 +114,9 @@ export class ExpensesService {
     return { currency: p.currency };
   }
 
+  /** Expense rows the actor may see (all with finance.read, otherwise their own). */
   private async rows(tx: Transaction, actor: Actor, where: SQL[]) {
+    const scope = seesAllExpenses(actor) ? [] : [eq(expenses.createdByUserId, actor.actorUserId)];
     return tx
       .select({
         id: expenses.id,
@@ -119,6 +132,8 @@ export class ExpensesService {
         notes: expenses.notes,
         receiptRef: expenses.receiptRef,
         isDemo: expenses.isDemo,
+        createdByUserId: expenses.createdByUserId,
+        createdByName: users.displayName,
         createdAt: expenses.createdAt,
         updatedAt: expenses.updatedAt,
       })
@@ -128,7 +143,8 @@ export class ExpensesService {
         and(eq(properties.tenantId, expenses.tenantId), eq(properties.id, expenses.propertyId)),
       )
       .leftJoin(units, and(eq(units.tenantId, expenses.tenantId), eq(units.id, expenses.unitId)))
-      .where(and(eq(expenses.tenantId, actor.tenantId), ...where))
+      .leftJoin(users, eq(users.id, expenses.createdByUserId))
+      .where(and(eq(expenses.tenantId, actor.tenantId), ...scope, ...where))
       .orderBy(desc(expenses.expenseDate), asc(properties.name), desc(expenses.createdAt));
   }
 
@@ -151,6 +167,8 @@ export class ExpensesService {
         return `${s.slice(0, -2)}.${s.slice(-2)}`;
       };
       return {
+        /** 'all': every member's expenses; 'mine': only the ones this member added. */
+        scope: seesAllExpenses(actor) ? ('all' as const) : ('mine' as const),
         items,
         totals: [...totals.entries()].map(([currency, byCat]) => ({
           currency,
@@ -167,7 +185,18 @@ export class ExpensesService {
   async csv(actor: Actor, q: ListExpensesQuery) {
     const { items } = await this.list(actor, q);
     return toCsv([
-      ['Date', 'Property', 'Unit', 'Category', 'Amount', 'Currency', 'Vendor', 'Receipt', 'Notes'],
+      [
+        'Date',
+        'Property',
+        'Unit',
+        'Category',
+        'Amount',
+        'Currency',
+        'Vendor',
+        'Receipt',
+        'Notes',
+        'Added by',
+      ],
       ...items.map((e) => [
         e.expenseDate,
         e.propertyName,
@@ -178,6 +207,7 @@ export class ExpensesService {
         e.vendor,
         e.receiptRef,
         e.notes,
+        e.createdByName,
       ]),
     ]);
   }

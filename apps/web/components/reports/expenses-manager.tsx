@@ -17,7 +17,14 @@ import { categoryLabel, EXPENSE_CATEGORIES, type Expense } from '@/lib/reports';
 
 interface Props {
   items: Expense[];
-  canWrite: boolean;
+  /** Can add expenses (expenses.record). */
+  canAdd: boolean;
+  /** Can change or delete anyone's expense and load demo data (finance.write). */
+  canChangeAny: boolean;
+  /** Signed-in member: without canChangeAny they change only expenses they added. */
+  currentUserId: string;
+  /** Show who added each expense (members who see everyone's expenses). */
+  showAddedBy: boolean;
   today: string;
   properties: { id: string; name: string; currency: string }[];
   units: { id: string; code: string; name: string; propertyId: string }[];
@@ -31,8 +38,22 @@ const shortDate = (d: string) =>
     timeZone: 'UTC',
   });
 
-/** Expense list with add / edit / delete dialogs (owners and admins). */
-export function ExpensesManager({ items, canWrite, today, properties, units }: Props) {
+/**
+ * Expense list with add / edit / delete dialogs. Staff change their own expenses; owners and
+ * admins change any (the API enforces the same rule).
+ */
+export function ExpensesManager({
+  items,
+  canAdd,
+  canChangeAny,
+  currentUserId,
+  showAddedBy,
+  today,
+  properties,
+  units,
+}: Props) {
+  const canChange = (e: Expense) => canChangeAny || e.createdByUserId === currentUserId;
+  const anyChangeable = items.some(canChange);
   const router = useRouter();
   const [editing, setEditing] = useState<Expense | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Expense | null>(null);
@@ -90,11 +111,19 @@ export function ExpensesManager({ items, canWrite, today, properties, units }: P
             reports: record only other commissions here.
           </CardDescription>
         </div>
-        {canWrite ? (
+        {canAdd ? (
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={loadSample}>
-              <DatabaseIcon aria-hidden="true" /> Load demo expenses
-            </Button>
+            {canChangeAny ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={loadSample}
+              >
+                <DatabaseIcon aria-hidden="true" /> Load demo expenses
+              </Button>
+            ) : null}
             <Button
               type="button"
               size="sm"
@@ -111,9 +140,7 @@ export function ExpensesManager({ items, canWrite, today, properties, units }: P
         {items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No expenses in this period.{' '}
-            {canWrite
-              ? 'Add rent, utilities, cleaning and other costs to see operating profit.'
-              : ''}
+            {canAdd ? 'Add rent, utilities, cleaning and other costs to see operating profit.' : ''}
           </p>
         ) : (
           <div className="-mx-1 overflow-x-auto px-1">
@@ -124,10 +151,11 @@ export function ExpensesManager({ items, canWrite, today, properties, units }: P
                   <th scope="col">Category</th>
                   <th scope="col">Property</th>
                   <th scope="col">Vendor and notes</th>
+                  {showAddedBy ? <th scope="col">Added by</th> : null}
                   <th scope="col" className="text-right">
                     Amount
                   </th>
-                  {canWrite ? (
+                  {anyChangeable ? (
                     <th scope="col">
                       <span className="sr-only">Actions</span>
                     </th>
@@ -161,8 +189,14 @@ export function ExpensesManager({ items, canWrite, today, properties, units }: P
                         <span className="block text-xs text-muted-foreground">{e.notes}</span>
                       ) : null}
                     </td>
+                    {showAddedBy ? (
+                      <td className="whitespace-nowrap">
+                        {e.createdByUserId === currentUserId ? 'You' : (e.createdByName ?? '–')}
+                      </td>
+                    ) : null}
                     <td className="text-right tabular-nums">{formatMoney(e.amount, e.currency)}</td>
-                    {canWrite ? (
+                    {anyChangeable && !canChange(e) ? <td /> : null}
+                    {canChange(e) ? (
                       <td className="whitespace-nowrap text-right">
                         <Button
                           type="button"

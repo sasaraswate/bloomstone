@@ -32,8 +32,12 @@ export const PERMISSIONS = {
   'calendar.write': STAFF,
   'channels.manage': OWNER_ADMIN,
   'pricing.write': MANAGERS,
+  // finance.read: see every expense; finance.write: change any expense and load demo data.
   'finance.read': MANAGERS,
   'finance.write': OWNER_ADMIN,
+  // Record expenses on the Expenses tab. Without finance.read a member sees, edits and
+  // deletes only the expenses they added themselves (apps/api/src/finance/expenses.service.ts).
+  'expenses.record': STAFF,
   'operations.write': STAFF,
   'reports.read': MANAGERS,
   // Erase a guest's personal data on request (India DPDP Act 2023; docs/SECURITY.md).

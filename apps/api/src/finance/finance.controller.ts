@@ -43,8 +43,9 @@ function sendCsv(res: Response, filename: string, csv: string) {
 }
 
 /**
- * Expenses and reports (playbook Prompt 12). Owners, admins and managers view
- * (finance.read / reports.read); owners and admins record expenses (finance.write).
+ * Expenses and reports (playbook Prompt 12). Staff record expenses (expenses.record) and see
+ * only their own; owners, admins and managers see all (finance.read); owners and admins
+ * change any expense (finance.write). Reports need reports.read.
  */
 @Controller()
 export class FinanceController {
@@ -54,7 +55,7 @@ export class FinanceController {
   ) {}
 
   @Get('expenses')
-  @RequirePermission('finance.read')
+  @RequirePermission('expenses.record')
   async listExpenses(
     @TenantAccess() a: A,
     @Req() req: AccessRequest,
@@ -73,7 +74,7 @@ export class FinanceController {
   }
 
   @Post('expenses')
-  @RequirePermission('finance.write')
+  @RequirePermission('expenses.record')
   createExpense(
     @TenantAccess() a: A,
     @Req() req: AccessRequest,
@@ -89,13 +90,13 @@ export class FinanceController {
   }
 
   @Get('expenses/:id')
-  @RequirePermission('finance.read')
+  @RequirePermission('expenses.record')
   getExpense(@TenantAccess() a: A, @Req() req: AccessRequest, @Param('id', id) expenseId: string) {
     return this.expenses.get(actorOf(a, req), expenseId);
   }
 
   @Patch('expenses/:id')
-  @RequirePermission('finance.write')
+  @RequirePermission('expenses.record')
   updateExpense(
     @TenantAccess() a: A,
     @Req() req: AccessRequest,
@@ -107,7 +108,7 @@ export class FinanceController {
 
   @Delete('expenses/:id')
   @HttpCode(200)
-  @RequirePermission('finance.write')
+  @RequirePermission('expenses.record')
   deleteExpense(
     @TenantAccess() a: A,
     @Req() req: AccessRequest,

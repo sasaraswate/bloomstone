@@ -2,7 +2,7 @@
 
 Playbook Prompt 12. Code: `apps/api/src/finance/` (`report-math.ts` holds the arithmetic,
 `reports.service.ts` loads the facts with SQL). Screens: **Reports** (`/reports`) and
-**Reports → Expenses** (`/reports/expenses`).
+**Expenses** (`/expenses`, its own tab in the side menu; the old `/reports/expenses` link redirects).
 
 All money is handled as integer paise and never as floating point (ADR 0004). A report covers
 the local dates `from` to `to`, **both inclusive**, in one currency: the workspace currency by
@@ -11,11 +11,16 @@ on the page, and **never converted**.
 
 ## Who can see what
 
-| Role                  | Reports | Expenses: view | Expenses: add, edit, delete |
-| --------------------- | ------- | -------------- | --------------------------- |
-| Owner, admin          | ✓       | ✓              | ✓                           |
-| Manager               | ✓       | ✓              | –                           |
-| Operations, read-only | –       | –              | –                           |
+| Role         | Reports | Expenses: add | Expenses: view | Expenses: edit, delete |
+| ------------ | ------- | ------------- | -------------- | ---------------------- |
+| Owner, admin | ✓       | ✓             | everyone's     | everyone's             |
+| Manager      | ✓       | ✓             | everyone's     | their own              |
+| Operations   | –       | ✓             | their own      | their own              |
+| Read-only    | –       | –             | –              | –                      |
+
+Members who see everyone's expenses also see who added each one ("Added by", also in the CSV).
+Anyone else's expense reads as not found to a member who sees only their own. Permissions:
+`expenses.record` (add), `finance.read` (see all), `finance.write` (change any, demo data).
 
 ## Which bookings count
 

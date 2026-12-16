@@ -2,7 +2,7 @@
 
 export const REPORT_TABS = [
   ['/reports', 'Overview'],
-  ['/reports/expenses', 'Expenses'],
+  ['/expenses', 'Expenses'],
 ] as const;
 
 export const UNAVAILABLE_REASONS = [
@@ -119,9 +119,13 @@ export interface Expense {
   notes: string | null;
   receiptRef: string | null;
   isDemo: boolean;
+  createdByUserId: string | null;
+  createdByName: string | null;
 }
 
 export interface ExpenseList {
+  /** 'all': every member's expenses; 'mine': only the ones the signed-in member added. */
+  scope: 'all' | 'mine';
   items: Expense[];
   totals: { currency: string; total: string; byCategory: { category: string; amount: string }[] }[];
 }

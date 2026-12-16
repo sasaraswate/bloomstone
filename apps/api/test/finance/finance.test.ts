@@ -429,23 +429,75 @@ describe.skipIf(!authConfigured)('finance, reports and housekeeping', () => {
     expect(usd.body.otherCurrencies).toEqual([{ currency: 'INR', properties: 2 }]);
   });
 
-  it('limits finance to owners, admins and managers; expenses are written by owners and admins', async () => {
+  it('limits reports to owners, admins and managers; staff record and see only their own expenses', async () => {
     const manager = await memberWithRole(h, owner, 'manager');
     const ops = await memberWithRole(h, owner, 'operations');
+    const ops2 = await memberWithRole(h, owner, 'operations');
+    const viewer = await memberWithRole(h, owner, 'read_only');
+    const range = `from=${day(300)}&to=${day(300)}`;
+    const add = (c: Client, amount: string) =>
+      c.post('/api/v1/expenses', {
+        propertyId,
+        category: 'toiletries',
+        amount,
+        expenseDate: day(300),
+      });
+
     expect((await manager.get(`/api/v1/reports?from=${day(0)}&to=${day(1)}`)).status).toBe(200);
-    expect((await manager.get(`/api/v1/expenses?from=${day(0)}&to=${day(1)}`)).status).toBe(200);
-    expect(
-      (
-        await manager.post('/api/v1/expenses', {
-          propertyId,
-          category: 'other',
-          amount: '1',
-          expenseDate: day(1),
-        })
-      ).status,
-    ).toBe(403);
     expect((await ops.get(`/api/v1/reports?from=${day(0)}&to=${day(1)}`)).status).toBe(403);
-    expect((await ops.get(`/api/v1/expenses?from=${day(0)}&to=${day(1)}`)).status).toBe(403);
+    expect((await viewer.get(`/api/v1/expenses?${range}`)).status).toBe(403);
+    expect((await add(viewer, '1')).status).toBe(403);
+    expect((await ops.post('/api/v1/expenses/sample')).status).toBe(403);
+
+    const mine = await add(ops, '150.00');
+    expect(mine.status, mine.text).toBe(201);
+    expect(mine.body.createdByUserId).toBe(ops.id);
+    const theirs = await add(ops2, '275.00');
+    expect(theirs.status, theirs.text).toBe(201);
+    const managers = await add(manager, '90.00');
+    expect(managers.status, managers.text).toBe(201);
+    const owners = await add(owner, '500.00');
+    expect(owners.status, owners.text).toBe(201);
+
+    // Staff see only what they added, with totals to match.
+    const opsList = await ops.get(`/api/v1/expenses?${range}`);
+    expect(opsList.body.scope).toBe('mine');
+    expect(opsList.body.items.map((e: { id: string }) => e.id)).toEqual([mine.body.id]);
+    expect(opsList.body.totals).toMatchObject([{ currency: 'INR', total: '150.00' }]);
+    const opsCsv = await ops.get(`/api/v1/expenses?${range}&format=csv`);
+    expect(opsCsv.text).toContain('150.00');
+    expect(opsCsv.text).not.toContain('275.00');
+    // Someone else's expense reads as not found, and cannot be changed or deleted.
+    expect((await ops.get(`/api/v1/expenses/${theirs.body.id}`)).status).toBe(404);
+    expect((await ops.patch(`/api/v1/expenses/${theirs.body.id}`, { amount: '1.00' })).status).toBe(
+      404,
+    );
+    expect((await ops.delete(`/api/v1/expenses/${owners.body.id}`)).status).toBe(404);
+    // Their own they can change and delete.
+    expect(
+      (await ops.patch(`/api/v1/expenses/${mine.body.id}`, { amount: '160.00' })).body.amount,
+    ).toBe('160.00');
+
+    // Owners, admins and managers see everyone's, with who added each.
+    for (const c of [owner, manager]) {
+      const all = await c.get(`/api/v1/expenses?${range}`);
+      expect(all.body.scope).toBe('all');
+      expect(all.body.items).toHaveLength(4);
+      expect(all.body.totals).toMatchObject([{ currency: 'INR', total: '1025.00' }]);
+      expect(all.body.items.every((e: { createdByName: string }) => e.createdByName)).toBe(true);
+    }
+    expect((await owner.get(`/api/v1/expenses?${range}&format=csv`)).text).toContain('Added by');
+    // Managers change only their own; owners and admins change any.
+    expect(
+      (await manager.patch(`/api/v1/expenses/${theirs.body.id}`, { amount: '1.00' })).status,
+    ).toBe(404);
+    expect(
+      (await owner.patch(`/api/v1/expenses/${theirs.body.id}`, { amount: '280.00' })).status,
+    ).toBe(200);
+
+    for (const e of [mine, theirs, managers, owners]) {
+      expect((await owner.delete(`/api/v1/expenses/${e.body.id}`)).status).toBe(200);
+    }
     // Another workspace sees none of this.
     const stranger = await new Client(h).signUp();
     await stranger.createWorkspace('Elsewhere');

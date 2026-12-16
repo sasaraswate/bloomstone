@@ -417,9 +417,7 @@ export default async function ReportsPage({
               <CardDescription>Dated in the period.</CardDescription>
             </div>
             <Button asChild size="sm" variant="outline">
-              <Link href={`/reports/expenses${reportQuery({ from, to, propertyId })}`}>
-                Expenses
-              </Link>
+              <Link href={`/expenses${reportQuery({ from, to, propertyId })}`}>Expenses</Link>
             </Button>
           </CardHeader>
           <CardContent>

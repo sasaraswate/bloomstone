@@ -14,6 +14,7 @@ export interface NavItem {
     | 'channels'
     | 'pricing'
     | 'reports'
+    | 'expenses'
     | 'settings';
   summary: string;
   prompt: number;
@@ -68,6 +69,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'pricing',
     summary: 'Rule-based price recommendations, overrides and market data.',
     prompt: 9,
+  },
+  {
+    label: 'Expenses',
+    href: '/expenses',
+    icon: 'expenses',
+    summary: 'Record property expenses. Staff see their own; owners, admins and managers see all.',
+    prompt: 12,
   },
   {
     label: 'Reports',

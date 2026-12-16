@@ -4,6 +4,7 @@ import {
   Building2Icon,
   CalendarDaysIcon,
   LayoutDashboardIcon,
+  ReceiptIcon,
   SettingsIcon,
   SprayCanIcon,
   TagIcon,
@@ -21,6 +22,7 @@ const ICONS: Record<NavItem['icon'], LucideIcon> = {
   channels: WaypointsIcon,
   pricing: TagIcon,
   reports: BarChart3Icon,
+  expenses: ReceiptIcon,
   settings: SettingsIcon,
 };
 

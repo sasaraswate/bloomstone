@@ -15,6 +15,6 @@ test('reports show the key figures and export CSV', async ({ page }) => {
   ]);
   expect(download.suggestedFilename()).toMatch(/\.csv$/);
 
-  await page.goto('/reports/expenses');
+  await page.goto('/expenses');
   await expect(page.getByRole('table', { name: 'Expenses' })).toBeVisible();
 });
